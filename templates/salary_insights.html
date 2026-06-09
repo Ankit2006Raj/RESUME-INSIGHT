@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salary Insights - ResumeInsight</title>
+    <meta name="description" content="Get AI-powered salary insights, market data, and negotiation tips tailored to your experience and location.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #FAF8F5;
+            color: #1E293B;
+        }
+        /* Override dark card styles to light theme */
+        .bg-slate-800\/50, .bg-slate-800 {
+            background: rgba(255,255,255,0.85) !important;
+            border-color: #E2E8F0 !important;
+        }
+        .border-slate-700\/50, .border-slate-700 {
+            border-color: #E2E8F0 !important;
+        }
+        .text-white { color: #1E293B !important; }
+        .text-gray-300 { color: #475569 !important; }
+        .text-gray-400 { color: #64748B !important; }
+        .text-gray-500 { color: #94A3B8 !important; }
+        textarea, input[type="text"], input[type="number"], select {
+            background: #F8FAFC !important;
+            color: #1E293B !important;
+            border-color: #CBD5E1 !important;
+        }
+        textarea::placeholder, input::placeholder {
+            color: #94A3B8 !important;
+        }
+        textarea:focus, input:focus, select:focus {
+            border-color: #F59E0B !important;
+            box-shadow: 0 0 0 3px rgba(245,158,11,0.15) !important;
+        }
+        .bg-slate-700\/50, .bg-slate-700 {
+            background: #F1F5F9 !important;
+        }
+        /* Negotiation tips card */
+        .from-green-600\/20, .to-emerald-600\/20 {
+            background: linear-gradient(135deg, #ECFDF5, #F0FDF4) !important;
+        }
+        .border-green-500\/30 {
+            border-color: #86EFAC !important;
+        }
+        /* Result cards */
+        .bg-gradient-to-br.from-slate-900 {
+            background: #FAF8F5 !important;
+        }
+        /* Page header */
+        h2.text-4xl { color: #1E293B !important; }
+        /* Highlight accent */
+        .text-green-400 { color: #059669 !important; }
+        .text-cyan-400 { color: #0891B2 !important; }
+        /* Section divider / result area cards */
+        #salaryResults .rounded-xl {
+            background: #fff !important;
+            border: 1px solid #E2E8F0 !important;
+            box-shadow: 0 4px 20px -4px rgba(15,23,42,0.08) !important;
+        }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <div class="min-h-screen max-w-7xl mx-auto px-6 py-12">
+        <h2 class="text-4xl font-bold mb-8 animate-fade-in">Salary Insights & Negotiation</h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="lg:col-span-2 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                <h3 class="text-xl font-bold text-white mb-4">Get Comprehensive Salary Analysis</h3>
+                
+                <!-- Resume Input Section -->
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="resumeText" class="text-sm text-gray-300">Resume Input</label>
+                        <div class="flex gap-2">
+                            <button id="toggleUpload" onclick="toggleInputMethod()" class="px-3 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 transition" title="Toggle between text input and file upload">
+                                📁 Upload File
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- File Upload Section (Initially Hidden) -->
+                    <div id="fileUploadSection" class="hidden mb-3">
+                        <div class="relative">
+                            <input type="file" id="resumeFile" accept=".pdf,.docx,.doc,.txt" class="hidden" onchange="handleFileUpload(this)" title="Upload your resume" aria-label="Upload resume file">
+                            <div id="dropZone" class="border-2 border-dashed border-slate-600 rounded-lg p-6 text-center hover:border-green-500 transition cursor-pointer" onclick="document.getElementById('resumeFile').click()">
+                                <div class="flex flex-col items-center">
+                                    <svg class="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                    </svg>
+                                    <p class="text-sm text-gray-400 mb-1">Click to upload or drag and drop</p>
+                                    <p class="text-xs text-gray-500">PDF, DOCX, DOC, or TXT (max 50MB)</p>
+                                </div>
+                            </div>
+                            <div id="uploadProgress" class="hidden mt-2">
+                                <div class="bg-slate-700 rounded-full h-2">
+                                    <div id="progressBar" class="bg-green-500 h-2 rounded-full transition-all duration-300 w-0"></div>
+                                </div>
+                                <p id="uploadStatus" class="text-xs text-gray-400 mt-1">Uploading...</p>
+                            </div>
+                            <div id="fileInfo" class="hidden mt-2 p-2 bg-slate-700/50 rounded text-xs text-gray-300">
+                                <span id="fileName"></span>
+                                <button onclick="clearFile()" class="float-right text-red-400 hover:text-red-300">✕</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Text Input Section -->
+                    <div id="textInputSection">
+                        <textarea id="resumeText" placeholder="Paste your resume text here..." class="w-full h-32 bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-green-500 resize-none" required></textarea>
+                    </div>
+                </div>
+
+                <!-- Job Details -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label for="jobTitle" class="block text-sm text-gray-300 mb-1">Target Job Title</label>
+                        <input type="text" id="jobTitle" name="jobTitle" placeholder="e.g., Software Engineer" class="w-full bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-green-500" required aria-required="true">
+                    </div>
+                    <div>
+                        <label for="experienceLevel" class="block text-sm text-gray-300 mb-1">Experience Level</label>
+                        <select id="experienceLevel" name="experienceLevel" class="w-full bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-green-500" title="Select your experience level">
+                            <option value="">Select Experience Level</option>
+                            <option value="entry">Entry Level (0-2 years)</option>
+                            <option value="junior">Junior (2-4 years)</option>
+                            <option value="mid">Mid Level (4-7 years)</option>
+                            <option value="senior">Senior (7-12 years)</option>
+                            <option value="lead">Lead/Principal (12+ years)</option>
+                            <option value="executive">Executive/Director</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label for="location" class="block text-sm text-gray-300 mb-1">Location</label>
+                        <input type="text" id="location" name="location" placeholder="e.g., San Francisco, CA" class="w-full bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-green-500" aria-label="City, State or Country">
+                    </div>
+                    <div>
+                        <label for="industry" class="block text-sm text-gray-300 mb-1">Industry</label>
+                        <select id="industry" name="industry" class="w-full bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-green-500" title="Select your industry">
+                            <option value="">Select Industry</option>
+                            <option value="technology">Technology</option>
+                            <option value="finance">Finance & Banking</option>
+                            <option value="healthcare">Healthcare</option>
+                            <option value="consulting">Consulting</option>
+                            <option value="retail">Retail</option>
+                            <option value="manufacturing">Manufacturing</option>
+                            <option value="education">Education</option>
+                            <option value="government">Government</option>
+                            <option value="nonprofit">Non-Profit</option>
+                            <option value="startups">Startups</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Company Size -->
+                <div class="mb-3">
+                    <label for="companySize" class="block text-sm text-gray-300 mb-1">Company Size</label>
+                    <select id="companySize" name="companySize" class="w-full bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-green-500" title="Select company size">
+                        <option value="">Company Size (Optional)</option>
+                        <option value="startup">Startup (1-50 employees)</option>
+                        <option value="small">Small (51-200 employees)</option>
+                        <option value="medium">Medium (201-1000 employees)</option>
+                        <option value="large">Large (1001-10000 employees)</option>
+                        <option value="enterprise">Enterprise (10000+ employees)</option>
+                    </select>
+                </div>
+
+                <!-- Current Salary (Optional) -->
+                <div class="mb-4">
+                    <input type="number" id="currentSalary" placeholder="Current Salary (Optional - for comparison)" class="w-full bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-green-500">
+                    <p class="text-xs text-gray-400 mt-1">💡 This helps provide more accurate recommendations</p>
+                </div>
+
+                <button onclick="getSalaryInsights()" class="w-full bg-gradient-to-r from-green-500 to-emerald-500 text-white font-bold py-3 rounded-lg hover:from-green-600 hover:to-emerald-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    🔍 Get Comprehensive Salary Analysis
+                </button>
+            </div>
+
+            <div class="bg-gradient-to-br from-green-600/20 to-emerald-600/20 border border-green-500/30 rounded-xl p-6">
+                <h3 class="text-xl font-bold text-white mb-3">💼 Negotiation Tips</h3>
+                <ul class="space-y-2 text-gray-300 text-sm">
+                    <li>✓ Research market rates first</li>
+                    <li>✓ Consider total compensation</li>
+                    <li>✓ Don't share current salary</li>
+                    <li>✓ Let them make first offer</li>
+                    <li>✓ Negotiate beyond base salary</li>
+                    <li>✓ Be confident but flexible</li>
+                    <li>✓ Get offer in writing</li>
+                    <li>✓ Know your walk-away point</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="salaryResults" class="space-y-6"></div>
+    </div>
+
+    <script>
+        let uploadedResumeText = '';
+        let isFileMode = false;
+
+        function toggleInputMethod() {
+            const fileSection = document.getElementById('fileUploadSection');
+            const textSection = document.getElementById('textInputSection');
+            const toggleBtn = document.getElementById('toggleUpload');
+            
+            if (fileSection.classList.contains('hidden')) {
+                fileSection.classList.remove('hidden');
+                textSection.classList.add('hidden');
+                toggleBtn.innerHTML = '📝 Type Text';
+                toggleBtn.title = 'Switch to text input';
+                isFileMode = true;
+            } else {
+                fileSection.classList.add('hidden');
+                textSection.classList.remove('hidden');
+                toggleBtn.innerHTML = '📁 Upload File';
+                toggleBtn.title = 'Switch to file upload';
+                isFileMode = false;
+                clearFile();
+            }
+        }
+
+        function clearFile() {
+            document.getElementById('resumeFile').value = '';
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('uploadProgress').classList.add('hidden');
+            uploadedResumeText = '';
+        }
+
+        // File upload functionality
+        const dropZone = document.getElementById('dropZone');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            dropZone.classList.add('border-green-500', 'bg-slate-700/20');
+        }
+
+        function unhighlight(e) {
+            dropZone.classList.remove('border-green-500', 'bg-slate-700/20');
+        }
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                document.getElementById('resumeFile').files = files;
+                handleFileUpload(document.getElementById('resumeFile'));
+            }
+        }
+
+        async function handleFileUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const allowedTypes = ['.pdf', '.docx', '.doc', '.txt'];
+            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+            
+            if (!allowedTypes.includes(fileExtension)) {
+                alert('Please upload a PDF, DOCX, DOC, or TXT file.');
+                input.value = '';
+                return;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                alert('File size must be less than 50MB.');
+                input.value = '';
+                return;
+            }
+
+            const uploadProgress = document.getElementById('uploadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const uploadStatus = document.getElementById('uploadStatus');
+            const fileInfo = document.getElementById('fileInfo');
+            
+            uploadProgress.classList.remove('hidden');
+            progressBar.style.width = '0%';
+            uploadStatus.textContent = 'Uploading...';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                progressBar.style.width = '30%';
+
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                progressBar.style.width = '70%';
+                const data = await response.json();
+                
+                if (data.success) {
+                    progressBar.style.width = '100%';
+                    uploadStatus.textContent = 'Upload complete!';
+                    uploadedResumeText = data.text;
+                    
+                    document.getElementById('fileName').textContent = `📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                    fileInfo.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        uploadProgress.classList.add('hidden');
+                    }, 1000);
+                } else {
+                    throw new Error(data.error || 'Upload failed');
+                }
+            } catch (error) {
+                progressBar.style.width = '0%';
+                uploadStatus.textContent = 'Upload failed: ' + error.message;
+                uploadStatus.className = 'text-xs text-red-400 mt-1';
+                
+                setTimeout(() => {
+                    uploadProgress.classList.add('hidden');
+                    uploadStatus.className = 'text-xs text-gray-400 mt-1';
+                }, 3000);
+                
+                input.value = '';
+            }
+        }
+
+        async function getSalaryInsights() {
+            // Get resume text based on current mode
+            let resumeText = '';
+            if (isFileMode) {
+                resumeText = uploadedResumeText;
+                if (!resumeText) {
+                    alert('Please upload a resume file first.');
+                    return;
+                }
+            } else {
+                resumeText = document.getElementById('resumeText').value.trim();
+                if (!resumeText) {
+                    alert('Please paste your resume text or switch to file upload mode.');
+                    return;
+                }
+            }
+
+            const jobTitle = document.getElementById('jobTitle').value.trim();
+            const location = document.getElementById('location').value.trim();
+            const experienceLevel = document.getElementById('experienceLevel').value;
+            const industry = document.getElementById('industry').value;
+            const companySize = document.getElementById('companySize').value;
+            const currentSalary = document.getElementById('currentSalary').value;
+
+            if (!jobTitle) {
+                alert('Please enter a job title.');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('salaryResults');
+            const generateBtn = document.querySelector('button[onclick="getSalaryInsights()"]');
+            
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '🔍 Analyzing...';
+            resultsDiv.innerHTML = '<div class="text-center"><div class="spinner"></div><p class="text-gray-400 mt-2">Analyzing salary data and market trends...</p></div>';
+
+            try {
+                const response = await fetch('/api/salary-insights', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        resume_text: resumeText, 
+                        job_title: jobTitle, 
+                        location: location || 'USA',
+                        experience_level: experienceLevel,
+                        industry: industry,
+                        company_size: companySize,
+                        current_salary: currentSalary
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success && data.salary_data) {
+                    const salary = data.salary_data;
+                    const formatSalary = (num) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+                    const currentSalaryNum = parseInt(currentSalary) || 0;
+                    
+                    resultsDiv.innerHTML = `
+                        <div class="bg-gradient-to-br from-green-600/30 to-emerald-600/30 border border-green-500/50 rounded-2xl p-8 text-center mb-6">
+                            <h3 class="text-2xl font-bold text-white mb-2">💰 Estimated Salary Range</h3>
+                            <p class="text-gray-300 text-sm mb-6">${jobTitle} ${location ? `in ${location}` : ''} ${experienceLevel ? `(${experienceLevel} level)` : ''}</p>
+                            <div class="grid grid-cols-3 gap-6 mb-6">
+                                <div class="bg-slate-800/50 rounded-xl p-4">
+                                    <p class="text-gray-400 text-sm mb-1">25th Percentile</p>
+                                    <p class="text-2xl font-bold text-green-400">${formatSalary(salary.min_salary)}</p>
+                                    ${currentSalaryNum > 0 && currentSalaryNum < salary.min_salary ? '<p class="text-xs text-green-300 mt-1">↗ Above your current</p>' : ''}
+                                </div>
+                                <div class="bg-slate-800/50 rounded-xl p-4">
+                                    <p class="text-gray-400 text-sm mb-1">Market Average</p>
+                                    <p class="text-3xl font-bold text-emerald-400">${formatSalary(salary.median_salary)}</p>
+                                    ${currentSalaryNum > 0 ? `<p class="text-xs ${currentSalaryNum < salary.median_salary ? 'text-green-300' : 'text-yellow-300'} mt-1">${currentSalaryNum < salary.median_salary ? '↗ Target Range' : '↔ Market Rate'}</p>` : ''}
+                                </div>
+                                <div class="bg-slate-800/50 rounded-xl p-4">
+                                    <p class="text-gray-400 text-sm mb-1">75th Percentile</p>
+                                    <p class="text-2xl font-bold text-cyan-400">${formatSalary(salary.max_salary)}</p>
+                                    ${currentSalaryNum > 0 && currentSalaryNum < salary.max_salary ? '<p class="text-xs text-cyan-300 mt-1">🎯 Stretch Goal</p>' : ''}
+                                </div>
+                            </div>
+                            ${currentSalaryNum > 0 ? `
+                            <div class="bg-slate-700/50 rounded-xl p-4">
+                                <h4 class="text-lg font-semibold text-white mb-2">Your Position vs Market</h4>
+                                <div class="flex items-center justify-between text-sm">
+                                    <span class="text-gray-400">Your Current: ${formatSalary(currentSalaryNum)}</span>
+                                    <span class="text-gray-400">Market Gap: ${currentSalaryNum < salary.median_salary ? formatSalary(salary.median_salary - currentSalaryNum) + ' below average' : 'Above market average'}</span>
+                                </div>
+                            </div>` : ''}
+                        </div>
+
+                        <!-- Cost of Living Adjustment -->
+                        ${location && location.toLowerCase() !== 'usa' ? `
+                        <div class="bg-blue-600/20 border border-blue-500/30 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold text-blue-400 mb-4">📍 Location-Based Insights</h3>
+                            <div class="bg-slate-800/50 p-4 rounded-lg">
+                                <p class="text-gray-300 text-sm mb-2">💡 <strong>Cost of Living Consideration:</strong></p>
+                                <p class="text-gray-400 text-sm">Salaries in ${location} may vary significantly from national averages due to local cost of living, market demand, and regional economic factors.</p>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- Experience Level Insights -->
+                        ${experienceLevel ? `
+                        <div class="bg-purple-600/20 border border-purple-500/30 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold text-purple-400 mb-4">📈 Career Level Analysis</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-sm font-semibold text-purple-300 mb-2">Current Level: ${experienceLevel.charAt(0).toUpperCase() + experienceLevel.slice(1)}</h4>
+                                    <p class="text-gray-400 text-sm">${getExperienceLevelAdvice(experienceLevel)}</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-sm font-semibold text-purple-300 mb-2">Next Career Step</h4>
+                                    <p class="text-gray-400 text-sm">${getNextLevelAdvice(experienceLevel)}</p>
+                                </div>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- Industry & Company Size Impact -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                            ${industry ? `
+                            <div class="bg-orange-600/20 border border-orange-500/30 rounded-xl p-6">
+                                <h3 class="text-xl font-bold text-orange-400 mb-4">🏭 Industry Impact</h3>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <p class="text-orange-300 font-semibold mb-2">${industry.charAt(0).toUpperCase() + industry.slice(1)} Industry</p>
+                                    <p class="text-gray-400 text-sm">${getIndustryInsights(industry)}</p>
+                                </div>
+                            </div>` : ''}
+                            
+                            ${companySize ? `
+                            <div class="bg-teal-600/20 border border-teal-500/30 rounded-xl p-6">
+                                <h3 class="text-xl font-bold text-teal-400 mb-4">🏢 Company Size Impact</h3>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <p class="text-teal-300 font-semibold mb-2">${companySize.charAt(0).toUpperCase() + companySize.slice(1)} Company</p>
+                                    <p class="text-gray-400 text-sm">${getCompanySizeInsights(companySize)}</p>
+                                </div>
+                            </div>` : ''}
+                        </div>
+
+                        <!-- Market Analysis -->
+                        ${salary.market_analysis ? `
+                        <div class="bg-indigo-600/20 border border-indigo-500/30 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold text-indigo-400 mb-4">📊 Market Analysis</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-slate-800/50 p-4 rounded-lg text-center">
+                                    <p class="text-sm text-gray-400 mb-1">Job Market Demand</p>
+                                    <p class="text-lg font-bold text-indigo-300">${salary.market_analysis.demand_level || 'Moderate'}</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg text-center">
+                                    <p class="text-sm text-gray-400 mb-1">Growth Outlook</p>
+                                    <p class="text-lg font-bold text-indigo-300">${salary.market_analysis.growth_outlook || 'Stable'}</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg text-center">
+                                    <p class="text-sm text-gray-400 mb-1">Premium Skills</p>
+                                    <p class="text-sm text-indigo-300">${salary.market_analysis.key_skills_premium ? salary.market_analysis.key_skills_premium.slice(0,2).join(', ') : 'Various'}</p>
+                                </div>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- Career Progression -->
+                        ${salary.career_progression ? `
+                        <div class="bg-pink-600/20 border border-pink-500/30 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold text-pink-400 mb-4">🚀 Career Progression Insights</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-sm font-semibold text-pink-300 mb-2">Next Level Salary Range</h4>
+                                    <p class="text-lg font-bold text-white">${salary.career_progression.next_level_salary_range || 'N/A'}</p>
+                                    <p class="text-xs text-gray-400 mt-1">Expected timeline: ${salary.career_progression.promotion_timeline || 'Varies'}</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-sm font-semibold text-pink-300 mb-2">Skills for Advancement</h4>
+                                    <p class="text-sm text-gray-300">${salary.career_progression.required_skills ? salary.career_progression.required_skills.join(', ') : 'Leadership, Technical expertise'}</p>
+                                </div>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- Total Compensation Breakdown -->
+                        ${salary.industry_insights ? `
+                        <div class="bg-yellow-600/20 border border-yellow-500/30 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold text-yellow-400 mb-4">💼 Total Compensation Insights</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-sm font-semibold text-yellow-300 mb-2">Expected Bonus</h4>
+                                    <p class="text-2xl font-bold text-white">${salary.industry_insights.avg_bonus_percent || 10}%</p>
+                                    <p class="text-xs text-gray-400">of base salary</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-sm font-semibold text-yellow-300 mb-2">Equity/Stock Options</h4>
+                                    <p class="text-lg font-bold text-white">${salary.industry_insights.equity_common ? 'Common' : 'Rare'}</p>
+                                    <p class="text-xs text-gray-400">${salary.industry_insights.equity_common ? 'Often offered' : 'Not typical'}</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-sm font-semibold text-yellow-300 mb-2">Benefits Package</h4>
+                                    <p class="text-lg font-bold text-white">${salary.industry_insights.benefits_quality || 'Good'}</p>
+                                    <p class="text-xs text-gray-400">Health, 401k, PTO</p>
+                                </div>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- Negotiation Strategy -->
+                        <div class="bg-red-600/20 border border-red-500/30 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold text-red-400 mb-4">🎯 Personalized Negotiation Strategy</h3>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-lg font-semibold text-red-300 mb-3">Your Target Range</h4>
+                                    <p class="text-2xl font-bold text-white mb-2">${formatSalary(Math.round(salary.median_salary * 0.95))} - ${formatSalary(Math.round(salary.max_salary * 0.9))}</p>
+                                    <p class="text-sm text-gray-400">Based on your experience and market position</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="text-lg font-semibold text-red-300 mb-3">Opening Ask</h4>
+                                    <p class="text-2xl font-bold text-white mb-2">${formatSalary(Math.round(salary.max_salary * 1.1))}</p>
+                                    <p class="text-sm text-gray-400">Start 10-15% above your target to allow negotiation room</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Detailed Negotiation Script -->
+                        <div class="bg-slate-700/30 border border-slate-600/50 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold text-white mb-4">📝 Sample Negotiation Scripts</h3>
+                            <div class="space-y-4 text-sm">
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="font-semibold text-green-400 mb-2">💰 Salary Negotiation:</h4>
+                                    <p class="text-gray-300 italic">"Thank you for the offer. I'm excited about this opportunity. Based on my research and experience in ${jobTitle}${location ? ` in ${location}` : ''}, I was expecting a range closer to ${formatSalary(Math.round(salary.median_salary * 1.05))} - ${formatSalary(Math.round(salary.max_salary * 0.95))}. Would there be flexibility in the base salary?"</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="font-semibold text-blue-400 mb-2">📈 Total Compensation:</h4>
+                                    <p class="text-gray-300 italic">"I appreciate the base salary offer. Could we discuss the total compensation package? I'm particularly interested in ${salary.industry_insights && salary.industry_insights.equity_common ? 'equity participation and' : ''} performance bonuses, professional development budget, and flexible work arrangements."</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-4 rounded-lg">
+                                    <h4 class="font-semibold text-purple-400 mb-2">⏰ Timeline Response:</h4>
+                                    <p class="text-gray-300 italic">"I'm very interested in this role and appreciate the offer. Could I have a few days to review the details? I'd like to make sure this aligns with my career goals and discuss with my family."</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            ${salary.factors && salary.factors.length > 0 ? `
+                            <div class="bg-blue-600/20 border border-blue-500/30 rounded-xl p-6">
+                                <h3 class="text-xl font-bold text-blue-400 mb-4">📊 Factors Affecting Salary</h3>
+                                <ul class="space-y-2">
+                                    ${salary.factors.map(factor => `
+                                        <li class="text-gray-300 flex items-start">
+                                            <span class="text-blue-400 mr-2">•</span>
+                                            <span>${factor}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>` : ''}
+
+                            ${salary.negotiation_tips && salary.negotiation_tips.length > 0 ? `
+                            <div class="bg-purple-600/20 border border-purple-500/30 rounded-xl p-6">
+                                <h3 class="text-xl font-bold text-purple-400 mb-4">💡 Negotiation Strategies</h3>
+                                <ul class="space-y-2">
+                                    ${salary.negotiation_tips.map(tip => `
+                                        <li class="text-gray-300 flex items-start">
+                                            <span class="text-purple-400 mr-2">•</span>
+                                            <span>${tip}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>` : ''}
+                        </div>
+
+                        <div class="bg-orange-600/20 border border-orange-500/30 rounded-xl p-6">
+                            <h3 class="text-xl font-bold text-orange-400 mb-4">📝 Negotiation Script Example</h3>
+                            <div class="bg-slate-800/50 p-4 rounded-lg">
+                                <p class="text-gray-300 italic">"Thank you for the offer. I'm excited about this opportunity. Based on my research and experience in ${jobTitle}, I was expecting a range closer to ${formatSalary(salary.median_salary)} - ${formatSalary(salary.max_salary)}. Would there be flexibility in the base salary, or are there other aspects of the compensation package we could discuss?"</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-green-600/20 border border-green-500/30 rounded-xl p-6">
+                            <h3 class="text-xl font-bold text-green-400 mb-4">✨ Beyond Base Salary</h3>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">💰</p>
+                                    <p class="text-gray-300 text-sm">Signing Bonus</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">📈</p>
+                                    <p class="text-gray-300 text-sm">Stock Options</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">🏠</p>
+                                    <p class="text-gray-300 text-sm">Remote Work</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">🌴</p>
+                                    <p class="text-gray-300 text-sm">Extra PTO</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">📚</p>
+                                    <p class="text-gray-300 text-sm">Learning Budget</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">🏥</p>
+                                    <p class="text-gray-300 text-sm">Health Benefits</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">⏰</p>
+                                    <p class="text-gray-300 text-sm">Flexible Hours</p>
+                                </div>
+                                <div class="bg-slate-800/50 p-3 rounded-lg">
+                                    <p class="text-2xl mb-1">🎯</p>
+                                    <p class="text-gray-300 text-sm">Performance Bonus</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = '<p class="text-red-400 text-center">Error generating salary insights</p>';
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = '<p class="text-red-400 text-center">Error: ' + error.message + '</p>';
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '🔍 Get Comprehensive Salary Analysis';
+            }
+        }
+
+        // Helper functions for insights
+        function getExperienceLevelAdvice(level) {
+            const advice = {
+                'entry': 'Focus on building foundational skills and gaining hands-on experience. Consider certifications and side projects to demonstrate capabilities.',
+                'junior': 'Develop specialization in key areas. Take on more responsibility and consider mentoring newer team members.',
+                'mid': 'Build leadership skills and technical depth. Consider pursuing advanced certifications or advanced degrees.',
+                'senior': 'Focus on strategic thinking, mentoring, and leading complex projects. Consider management or principal IC tracks.',
+                'lead': 'Drive organization-wide initiatives, build teams, and influence technical strategy and business decisions.',
+                'executive': 'Shape company direction, build strategic partnerships, and lead large-scale organizational changes.'
+            };
+            return advice[level] || 'Continue developing your skills and expanding your responsibilities.';
+        }
+
+        function getNextLevelAdvice(level) {
+            const nextLevel = {
+                'entry': 'Target junior roles with 2-3 years of consistent performance and skill development.',
+                'junior': 'Aim for mid-level positions by leading small projects and developing expertise in 2-3 key areas.',
+                'mid': 'Pursue senior roles by demonstrating technical leadership and mentoring capabilities.',
+                'senior': 'Consider lead/principal roles by driving strategic initiatives and building team influence.',
+                'lead': 'Target executive positions through P&L responsibility and organizational leadership.',
+                'executive': 'Focus on board positions, consulting, or C-suite roles in larger organizations.'
+            };
+            return nextLevel[level] || 'Consider lateral moves to gain diverse experience before advancing.';
+        }
+
+        function getIndustryInsights(industry) {
+            const insights = {
+                'technology': 'Tech companies typically offer higher base salaries plus equity compensation. Stock options can significantly increase total compensation.',
+                'finance': 'Finance roles often feature performance bonuses that can double base salary. Consider total compensation including bonuses.',
+                'healthcare': 'Healthcare offers stable compensation with excellent benefits. Non-profit vs. for-profit can impact salary ranges significantly.',
+                'consulting': 'Consulting firms offer competitive salaries with travel allowances and rapid career progression opportunities.',
+                'retail': 'Retail compensation varies widely by company size. Management roles often include profit-sharing and performance incentives.',
+                'manufacturing': 'Manufacturing offers steady compensation with strong benefits packages and opportunities for overtime pay.',
+                'education': 'Education typically offers lower base salaries but excellent benefits, job security, and pension plans.',
+                'government': 'Government roles provide stable compensation, comprehensive benefits, and clear advancement pathways.',
+                'nonprofit': 'Non-profit salaries are typically lower but offer meaningful work, good benefits, and loan forgiveness programs.',
+                'startups': 'Startups may offer lower base salaries but significant equity upside potential. Consider risk vs. reward carefully.'
+            };
+            return insights[industry] || 'Industry-specific factors can significantly impact total compensation and career growth opportunities.';
+        }
+
+        function getCompanySizeInsights(size) {
+            const insights = {
+                'startup': 'Startups offer high growth potential and equity but higher risk. Expect to wear multiple hats and have direct impact.',
+                'small': 'Small companies provide close-knit culture and diverse responsibilities. Limited bureaucracy but fewer resources.',
+                'medium': 'Medium companies balance growth opportunities with stability. Good career development and established processes.',
+                'large': 'Large companies offer structured career paths, comprehensive benefits, and specialization opportunities.',
+                'enterprise': 'Enterprise companies provide maximum job security, extensive benefits, and formal advancement programs.'
+            };
+            return insights[size] || 'Company size significantly impacts culture, growth opportunities, and compensation structure.';
+        }
+    </script>
+
+    {% include "footer.html" %}
+</body>
+</html>

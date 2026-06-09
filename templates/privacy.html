@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - ResumeInsight</title>
+    <meta name="description" content="Read ResumeInsight's privacy policy to understand how we collect, use and protect your personal data.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .policy-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 1.5rem; }
+        .policy-card h3 { color: #92400E; font-weight: 700; font-size: 1.05rem; margin-bottom: 0.75rem; }
+        .policy-card p, .policy-card li { color: #475569; line-height: 1.75; }
+        ul.policy-list { list-style: disc; padding-left: 1.5rem; }
+        ul.policy-list li { color: #64748B; margin-bottom: 0.25rem; }
+        .note-card { background: #FEF9EE; border: 1px solid #FDE68A; border-radius: 12px; padding: 1rem 1.25rem; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .fade-up { animation: fadeUp .6s ease both; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+
+    {% include 'navbar.html' %}
+
+    <!-- Hero -->
+    <section class="py-14 px-6 text-center fade-up">
+        <div class="max-w-2xl mx-auto">
+            <div class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5 text-sm font-semibold text-amber-700 mb-6">
+                🔒 Legal
+            </div>
+            <h1 class="text-4xl font-bold text-slate-900 mb-3">Privacy Policy</h1>
+            <p class="text-slate-500">Last updated: November 5, 2025</p>
+        </div>
+    </section>
+
+    <div class="max-w-4xl mx-auto px-6 pb-20 space-y-4 fade-up">
+
+        <div class="policy-card">
+            <h3>1. Information We Collect</h3>
+            <p class="mb-3">We collect information that you provide directly to us:</p>
+            <ul class="policy-list">
+                <li>Resume content and job descriptions you upload</li>
+                <li>Account information (email, name)</li>
+                <li>Job application tracking data</li>
+                <li>Usage data and analytics</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>2. How We Use Your Information</h3>
+            <p class="mb-3">We use the information we collect to:</p>
+            <ul class="policy-list">
+                <li>Provide, maintain, and improve our services</li>
+                <li>Analyze resumes using AI technology</li>
+                <li>Send you updates and notifications</li>
+                <li>Respond to your requests and support needs</li>
+                <li>Monitor and analyze usage patterns</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>3. Data Security</h3>
+            <p class="mb-3">We take data security seriously and implement various measures:</p>
+            <ul class="policy-list">
+                <li>Encryption of data in transit and at rest</li>
+                <li>Regular security audits</li>
+                <li>Secure file storage with automatic cleanup</li>
+                <li>Access controls and authentication</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>4. Data Sharing</h3>
+            <p class="mb-3">We do not sell your personal information. We may share your information only:</p>
+            <ul class="policy-list">
+                <li>With your explicit consent</li>
+                <li>To comply with legal obligations</li>
+                <li>With service providers who assist our operations (under strict confidentiality)</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>5. Your Rights</h3>
+            <p class="mb-3">You have the right to:</p>
+            <ul class="policy-list">
+                <li>Access your personal data</li>
+                <li>Request data correction or deletion</li>
+                <li>Opt-out of marketing communications</li>
+                <li>Export your data</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>6. Cookies and Tracking</h3>
+            <p>We use cookies and similar technologies to improve your experience. See our <a href="/cookies" class="text-amber-600 font-semibold hover:underline">Cookie Policy</a> for more details.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>7. Data Retention</h3>
+            <p>We retain your information for as long as necessary to provide our services. Old temporary files are automatically cleaned up to protect your privacy.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>8. Contact Us</h3>
+            <p>If you have questions about this Privacy Policy, please contact us at <a href="mailto:privacy@resumeinsight.com" class="text-amber-600 font-semibold hover:underline">privacy@resumeinsight.com</a></p>
+        </div>
+
+        <div class="note-card">
+            <p class="text-amber-800 text-sm">📌 This Privacy Policy may be updated from time to time. We will notify you of any changes by posting the new policy on this page.</p>
+        </div>
+    </div>
+
+    {% include "footer.html" %}
+
+</body>
+</html>

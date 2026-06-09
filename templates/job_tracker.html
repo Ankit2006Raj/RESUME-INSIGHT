@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application Tracker - ResumeInsight</title>
+    <meta name="description" content="Track all your job applications in one place with ResumeInsight's built-in job tracker.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .bg-slate-800\/50, .bg-slate-800 { background: rgba(255,255,255,0.9) !important; }
+        .border-slate-700\/50, .border-slate-700 { border-color: #E2E8F0 !important; }
+        .text-white { color: #1E293B !important; }
+        .text-gray-100, .text-gray-300 { color: #475569 !important; }
+        .text-gray-400 { color: #64748B !important; }
+        .text-cyan-400 { color: #D97706 !important; }
+        input, select, textarea { background: #F8FAFC !important; border-color: #E2E8F0 !important; color: #1E293B !important; }
+        input:focus, select:focus, textarea:focus { border-color: #F59E0B !important; box-shadow: 0 0 0 3px rgba(245,158,11,0.15) !important; outline: none !important; }
+        input::placeholder, textarea::placeholder { color: #94A3B8 !important; }
+        .bg-slate-700\/50, .bg-slate-700\/30 { background: #F1F5F9 !important; }
+        .border-slate-600 { border-color: #CBD5E1 !important; }
+        .hover\:bg-slate-700\/30:hover { background: #F8FAFC !important; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <div class="min-h-screen max-w-7xl mx-auto px-6 py-12">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-4xl font-bold animate-fade-in">Job Applications</h2>
+            <button onclick="showAddApplicationModal()" class="bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold px-6 py-3 rounded-lg hover:from-blue-600 hover:to-cyan-600 transition">
+                + Add Application
+            </button>
+        </div>
+
+        <!-- Application Pipeline -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-4 text-center">
+                <p class="text-gray-400 text-sm mb-1">Applied</p>
+                <p class="text-3xl font-bold text-blue-400" id="countApplied">0</p>
+            </div>
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-4 text-center">
+                <p class="text-gray-400 text-sm mb-1">Phone Screen</p>
+                <p class="text-3xl font-bold text-cyan-400" id="countPhoneScreen">0</p>
+            </div>
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-4 text-center">
+                <p class="text-gray-400 text-sm mb-1">Interview</p>
+                <p class="text-3xl font-bold text-purple-400" id="countInterview">0</p>
+            </div>
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-4 text-center">
+                <p class="text-gray-400 text-sm mb-1">Offer</p>
+                <p class="text-3xl font-bold text-green-400" id="countOffer">0</p>
+            </div>
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-4 text-center">
+                <p class="text-gray-400 text-sm mb-1">Rejected</p>
+                <p class="text-3xl font-bold text-red-400" id="countRejected">0</p>
+            </div>
+        </div>
+
+        <!-- Applications List -->
+        <div id="applicationsList" class="space-y-4"></div>
+    </div>
+
+    <!-- Add Application Modal -->
+    <div id="addModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800/90 border border-slate-700/50 rounded-2xl max-w-2xl w-full p-6">
+            <h3 class="text-2xl font-bold gradient-text mb-6">Add Job Application</h3>
+            <div class="space-y-4">
+                <input type="text" id="newCompany" placeholder="Company Name" class="w-full bg-slate-700/50 text-white px-4 py-3 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500">
+                <input type="text" id="newJobTitle" placeholder="Job Title" class="w-full bg-slate-700/50 text-white px-4 py-3 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500">
+                <input type="url" id="newJobUrl" placeholder="Job URL (optional)" class="w-full bg-slate-700/50 text-white px-4 py-3 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500">
+                <select id="newStatus" class="w-full bg-slate-700/50 text-white px-4 py-3 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500">
+                    <option>Applied</option>
+                    <option>Phone Screen</option>
+                    <option>Interview</option>
+                    <option>Offer</option>
+                    <option>Rejected</option>
+                </select>
+                <textarea id="newNotes" placeholder="Notes (optional)" class="w-full h-24 bg-slate-700/50 text-white px-4 py-3 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500"></textarea>
+                <div class="flex gap-4">
+                    <button onclick="closeAddModal()" class="flex-1 bg-gray-600 text-white font-bold py-3 rounded-lg hover:bg-gray-700 transition">Cancel</button>
+                    <button onclick="addApplication()" class="flex-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold py-3 rounded-lg hover:from-blue-600 hover:to-cyan-600 transition">Add Application</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let applications = [];
+
+        async function loadApplications() {
+            try {
+                const response = await fetch('/api/applications');
+                const data = await response.json();
+                applications = data.applications || [];
+                renderApplications();
+                updateCounts();
+            } catch (error) {
+                console.error('Error loading applications:', error);
+            }
+        }
+
+        function renderApplications() {
+            const list = document.getElementById('applicationsList');
+            if (applications.length === 0) {
+                list.innerHTML = '<div class="text-center text-gray-400 py-12"><p class="text-xl">No applications yet. Add your first application!</p></div>';
+                return;
+            }
+
+            list.innerHTML = applications.map(app => `
+                <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 hover:border-blue-500/30 transition">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-white">${app.job_title}</h3>
+                            <p class="text-cyan-400">${app.company}</p>
+                        </div>
+                        <span class="px-4 py-2 rounded-full text-sm font-semibold ${getStatusColor(app.status)}">${app.status}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-gray-400 text-sm">Applied: ${new Date(app.applied_date).toLocaleDateString()}</p>
+                            ${app.notes ? `<p class="text-gray-500 text-sm mt-2">${app.notes}</p>` : ''}
+                            ${app.job_url ? `<a href="${app.job_url}" target="_blank" class="text-blue-400 hover:text-blue-300 text-sm">View Job Posting →</a>` : ''}
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="updateStatus(${app.id})" class="px-4 py-2 bg-purple-600/50 hover:bg-purple-600 text-white rounded-lg transition text-sm">Update</button>
+                            <button onclick="deleteApplication(${app.id})" class="px-4 py-2 bg-red-600/50 hover:bg-red-600 text-white rounded-lg transition text-sm">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getStatusColor(status) {
+            const colors = {
+                'Applied': 'bg-blue-600/30 text-blue-300',
+                'Phone Screen': 'bg-cyan-600/30 text-cyan-300',
+                'Interview': 'bg-purple-600/30 text-purple-300',
+                'Offer': 'bg-green-600/30 text-green-300',
+                'Rejected': 'bg-red-600/30 text-red-300'
+            };
+            return colors[status] || 'bg-gray-600/30 text-gray-300';
+        }
+
+        function updateCounts() {
+            const counts = {
+                'Applied': 0,
+                'Phone Screen': 0,
+                'Interview': 0,
+                'Offer': 0,
+                'Rejected': 0
+            };
+
+            applications.forEach(app => {
+                if (counts[app.status] !== undefined) {
+                    counts[app.status]++;
+                }
+            });
+
+            document.getElementById('countApplied').textContent = counts['Applied'];
+            document.getElementById('countPhoneScreen').textContent = counts['Phone Screen'];
+            document.getElementById('countInterview').textContent = counts['Interview'];
+            document.getElementById('countOffer').textContent = counts['Offer'];
+            document.getElementById('countRejected').textContent = counts['Rejected'];
+        }
+
+        function showAddApplicationModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.add('hidden');
+            document.getElementById('newCompany').value = '';
+            document.getElementById('newJobTitle').value = '';
+            document.getElementById('newJobUrl').value = '';
+            document.getElementById('newStatus').value = 'Applied';
+            document.getElementById('newNotes').value = '';
+        }
+
+        async function addApplication() {
+            const company = document.getElementById('newCompany').value;
+            const jobTitle = document.getElementById('newJobTitle').value;
+            const jobUrl = document.getElementById('newJobUrl').value;
+            const status = document.getElementById('newStatus').value;
+            const notes = document.getElementById('newNotes').value;
+
+            if (!company || !jobTitle) {
+                alert('Please fill required fields');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/applications', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({company, job_title: jobTitle, job_url: jobUrl, status, notes})
+                });
+
+                if (response.ok) {
+                    closeAddModal();
+                    loadApplications();
+                }
+            } catch (error) {
+                alert('Error adding application');
+            }
+        }
+
+        async function updateStatus(appId) {
+            const newStatus = prompt('Enter new status (Applied, Phone Screen, Interview, Offer, Rejected):');
+            if (!newStatus) return;
+
+            try {
+                const response = await fetch(`/api/applications/${appId}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({status: newStatus})
+                });
+
+                if (response.ok) {
+                    loadApplications();
+                }
+            } catch (error) {
+                alert('Error updating application');
+            }
+        }
+
+        async function deleteApplication(appId) {
+            if (!confirm('Delete this application?')) return;
+
+            try {
+                const response = await fetch(`/api/applications/${appId}`, {method: 'DELETE'});
+                if (response.ok) {
+                    loadApplications();
+                }
+            } catch (error) {
+                alert('Error deleting application');
+            }
+        }
+
+        // Load on page load
+        loadApplications();
+    </script>
+
+    {% include "footer.html" %}
+</body>
+</html>

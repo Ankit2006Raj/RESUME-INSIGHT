@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - ResumeInsight</title>
+    <meta name="description" content="Manage your ResumeInsight profile and account preferences.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .glass-card {
+            background: rgba(255,255,255,0.92) !important;
+            border: 1px solid #E2E8F0 !important;
+            border-radius: 20px !important;
+            box-shadow: 0 20px 60px -15px rgba(15,23,42,0.10) !important;
+        }
+        .text-white { color: #1E293B !important; }
+        .text-gray-400 { color: #64748B !important; }
+        .text-cyan-400 { color: #92400E !important; }
+        input, select {
+            background: #F8FAFC !important;
+            border: 1.5px solid #E2E8F0 !important;
+            color: #1E293B !important;
+            border-radius: 10px !important;
+        }
+        input:focus, select:focus {
+            border-color: #F59E0B !important;
+            box-shadow: 0 0 0 3px rgba(245,158,11,0.15) !important;
+            outline: none !important;
+        }
+        .btn-primary {
+            background: #1E293B !important;
+            color: #fff !important;
+            border-radius: 999px !important;
+        }
+        .btn-primary:hover { background: #334155 !important; }
+        .bg-slate-700, a.bg-slate-700 { background: #F1F5F9 !important; color: #475569 !important; border-color: #E2E8F0 !important; border-radius: 999px !important; }
+        .hover\:bg-slate-600:hover { background: #E2E8F0 !important; }
+        .bg-gradient-to-br.from-blue-500 { background: linear-gradient(135deg, #F59E0B, #D97706) !important; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200 min-h-screen">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-6 py-12">
+        <div class="glass-card p-8 shadow-2xl animate-slide-up">
+            <div class="flex items-center gap-4 mb-8">
+                <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center font-black text-2xl text-white">
+                    {{ user.first_name[0]|upper }}{{ user.last_name[0]|upper }}
+                </div>
+                <div>
+                    <h2 class="text-3xl font-bold text-white">{{ user.get_full_name() }}</h2>
+                    <p class="text-gray-400">Manage your profile and account preferences</p>
+                </div>
+            </div>
+
+            <form id="profileForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">First Name</label>
+                    <input type="text" id="firstName" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500" value="{{ user.first_name }}" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">Last Name</label>
+                    <input type="text" id="lastName" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500" value="{{ user.last_name }}" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">Job Title</label>
+                    <input type="text" id="jobTitle" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500" value="{{ user.job_title or '' }}" placeholder="e.g. Software Engineer">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">Industry</label>
+                    <input type="text" id="industry" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500" value="{{ user.industry or '' }}" placeholder="e.g. Technology">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">Experience Level</label>
+                    <select id="experienceLevel" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500">
+                        <option value="entry" {% if user.experience_level == 'entry' %}selected{% endif %}>Entry Level</option>
+                        <option value="mid" {% if user.experience_level == 'mid' %}selected{% endif %}>Mid-Senior</option>
+                        <option value="senior" {% if user.experience_level == 'senior' %}selected{% endif %}>Senior / Lead</option>
+                        <option value="executive" {% if user.experience_level == 'executive' %}selected{% endif %}>Director / Executive</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">Location</label>
+                    <input type="text" id="location" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500" value="{{ user.location or '' }}" placeholder="e.g. San Francisco, CA">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">Phone</label>
+                    <input type="text" id="phone" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500" value="{{ user.phone or '' }}" placeholder="e.g. (123) 456-7890">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-cyan-400 mb-2">LinkedIn URL</label>
+                    <input type="url" id="linkedinUrl" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500" value="{{ user.linkedin_url or '' }}" placeholder="https://linkedin.com/in/username">
+                </div>
+
+                <div class="md:col-span-2 mt-4 flex gap-4">
+                    <button type="submit" id="saveBtn" class="flex-1 btn-primary py-3 font-bold rounded-xl">💾 Save Changes</button>
+                    <a href="/upload" class="flex-1 text-center py-3 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl border border-slate-600 transition">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        function showNotification(message, type = 'error') {
+            const notification = document.createElement('div')
+            notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg animate-slide-up ${
+                type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
+            }`
+            notification.textContent = message
+            document.body.appendChild(notification)
+            setTimeout(() => notification.remove(), 5000)
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const first_name = document.getElementById('firstName').value.trim();
+            const last_name = document.getElementById('lastName').value.trim();
+            const job_title = document.getElementById('jobTitle').value.trim();
+            const industry = document.getElementById('industry').value.trim();
+            const experience_level = document.getElementById('experienceLevel').value;
+            const location = document.getElementById('location').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const linkedin_url = document.getElementById('linkedinUrl').value.trim();
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            try {
+                const res = await fetch('/api/profile', {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        first_name, last_name, job_title, industry,
+                        experience_level, location, phone, linkedin_url
+                    })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showNotification('Profile updated successfully!', 'success');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    showNotification(data.error || 'Failed to update profile.');
+                }
+            } catch (error) {
+                showNotification('Connection error. Please try again.');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Save Changes';
+            }
+        });
+    </script>
+
+    <!-- Shared Footer -->
+    {% include 'footer.html' %}
+</body>
+</html>

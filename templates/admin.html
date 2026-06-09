@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - AI Resume Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .bg-slate-800\/50, .bg-slate-800 { background: rgba(255,255,255,0.9) !important; }
+        .border-slate-700\/50 { border-color: #E2E8F0 !important; }
+        .text-white { color: #1E293B !important; }
+        .text-gray-300, .text-gray-100 { color: #475569 !important; }
+        .text-gray-400 { color: #64748B !important; }
+        .text-cyan-400 { color: #D97706 !important; }
+        .bg-slate-900\/50 { background: #F8FAFC !important; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <!-- Main Content -->
+    <div class="min-h-screen max-w-7xl mx-auto px-6 py-12">
+        <h2 class="text-4xl font-bold mb-8">Admin Analytics</h2>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                <p class="text-gray-400 text-sm mb-2">Total Users</p>
+                <p class="text-3xl font-bold text-blue-400" id="totalUsers">0</p>
+            </div>
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                <p class="text-gray-400 text-sm mb-2">Total Analyses</p>
+                <p class="text-3xl font-bold text-cyan-400" id="totalAnalyses">0</p>
+            </div>
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                <p class="text-gray-400 text-sm mb-2">Total Resumes</p>
+                <p class="text-3xl font-bold text-purple-400" id="totalResumes">0</p>
+            </div>
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                <p class="text-gray-400 text-sm mb-2">Average Score</p>
+                <p class="text-3xl font-bold text-green-400" id="avgScore">0%</p>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-8">
+            <h3 class="text-xl font-bold mb-6 text-cyan-400">System Analytics</h3>
+            <canvas id="analyticsChart"></canvas>
+        </div>
+
+        <!-- Users Table -->
+        <div class="mt-12 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-8">
+            <h3 class="text-xl font-bold mb-6 text-cyan-400">Users</h3>
+            <div id="usersTable" class="overflow-x-auto"></div>
+        </div>
+
+        <!-- Contact Messages -->
+        <div class="mt-12 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-8">
+            <h3 class="text-xl font-bold mb-6 text-cyan-400">Contact Messages</h3>
+            <div id="contactMessages" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <script>
+        async function loadAdminAnalytics() {
+            const res = await fetch('/api/admin/analytics');
+            const data = await res.json();
+            document.getElementById('totalUsers').textContent = data.total_users;
+            document.getElementById('totalAnalyses').textContent = data.total_analyses;
+            document.getElementById('totalResumes').textContent = data.total_resumes;
+            document.getElementById('avgScore').textContent = data.average_score + '%';
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users');
+                const users = await res.json();
+                const table = document.getElementById('usersTable');
+                table.innerHTML = '<table class="w-full"><tr class="text-left"><th class="pb-4">Username</th><th>Email</th><th>Role</th></tr>' + 
+                    users.map(u => `<tr class="border-t border-slate-700 py-4"><td>${u.username}</td><td>${u.email}</td><td>${u.role}</td></tr>`).join('') + 
+                    '</table>';
+            } catch (error) {
+                console.log('Users endpoint not available');
+                document.getElementById('usersTable').innerHTML = '<p class="text-gray-400">User management not available</p>';
+            }
+        }
+
+        async function loadContactMessages() {
+            try {
+                const res = await fetch('/api/admin/contact-messages');
+                const data = await res.json();
+                const container = document.getElementById('contactMessages');
+                
+                if (data.messages && data.messages.length > 0) {
+                    container.innerHTML = data.messages.map(msg => `
+                        <div class="bg-slate-700/50 rounded-lg p-4 border-l-4 ${msg.is_read ? 'border-gray-500' : 'border-cyan-400'}">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h4 class="font-semibold text-white">${msg.subject}</h4>
+                                    <p class="text-sm text-gray-400">From: ${msg.name} (${msg.email})</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="px-2 py-1 text-xs rounded-full ${getCategoryColor(msg.category)}">${msg.category}</span>
+                                    <p class="text-xs text-gray-500 mt-1">${new Date(msg.created_at).toLocaleDateString()}</p>
+                                    ${!msg.is_read ? '<span class="inline-block w-2 h-2 bg-cyan-400 rounded-full ml-2"></span>' : ''}
+                                </div>
+                            </div>
+                            <p class="text-gray-300 text-sm mb-3">${msg.message}</p>
+                            ${!msg.is_read ? `<button onclick="markAsRead(${msg.id})" class="text-cyan-400 hover:text-cyan-300 text-sm">Mark as Read</button>` : ''}
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p class="text-gray-400">No contact messages yet</p>';
+                }
+            } catch (error) {
+                console.error('Error loading contact messages:', error);
+                document.getElementById('contactMessages').innerHTML = '<p class="text-red-400">Error loading contact messages</p>';
+            }
+        }
+
+        function getCategoryColor(category) {
+            const colors = {
+                'general': 'bg-blue-500/20 text-blue-400',
+                'technical': 'bg-red-500/20 text-red-400',
+                'billing': 'bg-green-500/20 text-green-400',
+                'feature': 'bg-purple-500/20 text-purple-400',
+                'bug': 'bg-orange-500/20 text-orange-400',
+                'feedback': 'bg-cyan-500/20 text-cyan-400'
+            };
+            return colors[category] || 'bg-gray-500/20 text-gray-400';
+        }
+
+        async function markAsRead(messageId) {
+            try {
+                const res = await fetch(`/api/admin/contact-messages/${messageId}/read`, {
+                    method: 'PUT'
+                });
+                if (res.ok) {
+                    loadContactMessages(); // Reload messages
+                }
+            } catch (error) {
+                console.error('Error marking message as read:', error);
+            }
+        }
+
+        loadAdminAnalytics();
+        loadUsers();
+        loadContactMessages();
+
+        const ctx = document.getElementById('analyticsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                datasets: [{
+                    label: 'Analyses',
+                    data: [12, 19, 8, 15],
+                    backgroundColor: 'rgba(6, 182, 212, 0.5)',
+                    borderColor: '#06b6d4',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {legend: {labels: {color: '#9ca3af'}}}
+            }
+        });
+    </script>
+
+    <!-- Shared Footer -->
+    {% include 'footer.html' %}
+</body>
+</html>

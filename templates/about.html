@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us - ResumeInsight</title>
+    <meta name="description" content="Learn about ResumeInsight, our mission to democratize career guidance, and how our AI-powered platform helps job seekers succeed.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .light-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 1.5rem; }
+        .light-card:hover { box-shadow: 0 8px 30px -8px rgba(15,23,42,0.1); }
+        .accent-card { background: linear-gradient(135deg,#FEF9EE,#FFF7ED); border: 1px solid #FDE68A; border-radius: 16px; padding: 1.5rem; }
+        .feature-icon { width: 48px; height: 48px; border-radius: 12px; display:flex; align-items:center; justify-content:center; }
+        .cta-dark { background: linear-gradient(135deg,#1E293B,#334155); border-radius: 24px; padding: 3rem 2rem; text-align: center; position:relative; overflow:hidden; }
+        .cta-dark::before { content:''; position:absolute; top:-60px; right:-60px; width:200px; height:200px; border-radius:50%; background:rgba(245,158,11,.12); }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .fade-up { animation: fadeUp .6s ease both; }
+        .delay-1 { animation-delay:.1s; }
+        .delay-2 { animation-delay:.2s; }
+        .delay-3 { animation-delay:.3s; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+
+    {% include 'navbar.html' %}
+
+    <!-- Hero -->
+    <section class="py-20 px-6 text-center fade-up">
+        <div class="max-w-3xl mx-auto">
+            <div class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5 text-sm font-semibold text-amber-700 mb-6">
+                🏢 Our Story
+            </div>
+            <h1 class="text-5xl font-bold text-slate-900 mb-4 leading-tight">
+                About <span class="relative inline-block">
+                    <span class="relative z-10">ResumeInsight</span>
+                    <span class="absolute bottom-1 left-0 w-full h-3 bg-yellow-300/60 -z-0"></span>
+                </span>
+            </h1>
+            <p class="text-lg text-slate-500 max-w-xl mx-auto">
+                Empowering job seekers with AI-powered resume analysis and career insights to land their dream job.
+            </p>
+        </div>
+    </section>
+
+    <div class="max-w-5xl mx-auto px-6 pb-20 space-y-8">
+
+        <!-- Mission -->
+        <div class="accent-card fade-up delay-1">
+            <div class="flex items-start gap-4">
+                <div class="feature-icon bg-amber-100 flex-shrink-0">🎯</div>
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-3">Our Mission</h2>
+                    <p class="text-slate-600 leading-relaxed">
+                        At ResumeInsight, our mission is to democratize access to professional career guidance by leveraging cutting-edge AI technology. We believe everyone deserves a fair chance at landing their dream job, and we're here to level the playing field by providing intelligent, data-driven insights that help candidates stand out in today's competitive job market.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Story -->
+        <div class="light-card fade-up delay-1">
+            <div class="flex items-start gap-4">
+                <div class="feature-icon bg-slate-100 flex-shrink-0">📖</div>
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-3">Our Story</h2>
+                    <p class="text-slate-600 leading-relaxed mb-3">
+                        ResumeInsight was born from a simple observation: talented candidates were being overlooked because their resumes didn't align with what Applicant Tracking Systems (ATS) and recruiters were looking for. We saw friends and colleagues struggle to get interviews despite having impressive qualifications.
+                    </p>
+                    <p class="text-slate-600 leading-relaxed mb-3">
+                        In 2025, we decided to do something about it. We combined expertise in AI, recruitment, and career development to create a platform that helps job seekers optimize their resumes and understand exactly what employers are looking for.
+                    </p>
+                    <p class="text-slate-600 leading-relaxed">
+                        Today, ResumeInsight serves thousands of job seekers worldwide, helping them secure interviews and land their dream jobs.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- What We Do -->
+        <div class="fade-up delay-2">
+            <h2 class="text-2xl font-bold text-slate-900 mb-6 text-center">What We Do</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="light-card flex items-start gap-4">
+                    <div class="feature-icon bg-purple-100 flex-shrink-0">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 mb-1">AI-Powered Analysis</h3>
+                        <p class="text-slate-500 text-sm">Google's Gemini 2.5 Flash AI provides intelligent, accurate resume analysis and recommendations.</p>
+                    </div>
+                </div>
+                <div class="light-card flex items-start gap-4">
+                    <div class="feature-icon bg-green-100 flex-shrink-0">
+                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 mb-1">Instant Insights</h3>
+                        <p class="text-slate-500 text-sm">Detailed analysis, ATS scores, skill gaps, and actionable recommendations in seconds.</p>
+                    </div>
+                </div>
+                <div class="light-card flex items-start gap-4">
+                    <div class="feature-icon bg-orange-100 flex-shrink-0">
+                        <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 mb-1">Comprehensive Tools</h3>
+                        <p class="text-slate-500 text-sm">Job tracking, interview prep, salary insights — everything you need in one place.</p>
+                    </div>
+                </div>
+                <div class="light-card flex items-start gap-4">
+                    <div class="feature-icon bg-blue-100 flex-shrink-0">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 mb-1">Privacy First</h3>
+                        <p class="text-slate-500 text-sm">Your data is encrypted and secure. We never share your information with third parties.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Values -->
+        <div class="light-card fade-up delay-2">
+            <h2 class="text-2xl font-bold text-slate-900 mb-8 text-center">💎 Our Values</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                <div>
+                    <div class="text-4xl mb-3">🎯</div>
+                    <h3 class="font-bold text-slate-900 mb-2">Excellence</h3>
+                    <p class="text-slate-500 text-sm">We strive for excellence in everything we do, continuously improving our platform.</p>
+                </div>
+                <div>
+                    <div class="text-4xl mb-3">🤝</div>
+                    <h3 class="font-bold text-slate-900 mb-2">Integrity</h3>
+                    <p class="text-slate-500 text-sm">We operate with transparency, honesty, and respect for our users.</p>
+                </div>
+                <div>
+                    <div class="text-4xl mb-3">🚀</div>
+                    <h3 class="font-bold text-slate-900 mb-2">Innovation</h3>
+                    <p class="text-slate-500 text-sm">We leverage cutting-edge AI technology to solve real-world problems.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Team -->
+        <div class="accent-card fade-up delay-3 text-center">
+            <div class="text-4xl mb-4">👥</div>
+            <h2 class="text-2xl font-bold text-slate-900 mb-3">Built by Career Experts</h2>
+            <p class="text-slate-600 leading-relaxed max-w-2xl mx-auto">
+                Our team combines expertise in artificial intelligence, recruitment, career coaching, and software engineering. We've worked at top tech companies and helped thousands of candidates succeed in their job searches.
+            </p>
+        </div>
+
+        <!-- CTA -->
+        <div class="cta-dark fade-up delay-3">
+            <div class="relative z-10">
+                <div class="inline-block bg-amber-400/20 text-amber-300 font-semibold text-sm px-4 py-1.5 rounded-full mb-4">🚀 Get Started</div>
+                <h2 class="text-3xl font-bold text-white mb-3">Ready to Transform Your Job Search?</h2>
+                <p class="text-slate-300 mb-8">Join thousands of successful job seekers using ResumeInsight</p>
+                <div class="flex flex-wrap gap-4 justify-center">
+                    <a href="/upload" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-3 rounded-full transition shadow-lg">Get Started Free →</a>
+                    <a href="/contact" class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-3 rounded-full transition">Contact Us</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    {% include "footer.html" %}
+
+</body>
+</html>

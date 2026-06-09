@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tools - ResumeInsight</title>
+    <meta name="description" content="Advanced AI tools for resume enhancement, cover letter generation, and career development.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .bg-slate-800\/50, .bg-slate-800 { background: rgba(255,255,255,0.9) !important; }
+        .border-slate-700\/50, .border-slate-700 { border-color: #E2E8F0 !important; }
+        .text-white { color: #1E293B !important; }
+        .text-gray-100, .text-gray-300 { color: #475569 !important; }
+        .text-gray-400 { color: #64748B !important; }
+        .text-cyan-400 { color: #D97706 !important; }
+        textarea, input, select { background: #F8FAFC !important; border-color: #E2E8F0 !important; color: #1E293B !important; }
+        textarea:focus, input:focus, select:focus { border-color: #F59E0B !important; box-shadow: 0 0 0 3px rgba(245,158,11,0.15) !important; outline: none !important; }
+        textarea::placeholder, input::placeholder { color: #94A3B8 !important; }
+        .bg-slate-700\/50, .bg-slate-700\/30 { background: #F1F5F9 !important; }
+        .border-slate-600 { border-color: #CBD5E1 !important; }
+        .text-green-400 { color: #059669 !important; }
+        .text-purple-400 { color: #7C3AED !important; }
+        .text-blue-400 { color: #2563EB !important; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <!-- Main Content -->
+    <div class="min-h-screen max-w-7xl mx-auto px-6 py-12">
+        <h2 class="text-4xl font-bold mb-8 animate-fade-in">AI Tools</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Skill Tracker -->
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 animate-slide-up">
+                <svg class="w-8 h-8 text-blue-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <h3 class="text-lg font-bold text-white mb-2">Skill Growth Tracker</h3>
+                <p class="text-gray-400 text-sm mb-4">Track your skill improvements over time</p>
+                <button onclick="openSkillTracker()" class="w-full bg-blue-600/50 hover:bg-blue-600 text-white font-bold py-2 rounded-lg transition">Open</button>
+            </div>
+
+            <!-- Career Path Predictor -->
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 animate-slide-up" style="animation-delay: 0.1s">
+                <svg class="w-8 h-8 text-purple-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                <h3 class="text-lg font-bold text-white mb-2">Career Path Predictor</h3>
+                <p class="text-gray-400 text-sm mb-4">Discover recommended career paths</p>
+                <button onclick="openCareerPredictor()" class="w-full bg-purple-600/50 hover:bg-purple-600 text-white font-bold py-2 rounded-lg transition">Open</button>
+            </div>
+
+            <!-- Design Feedback -->
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 animate-slide-up" style="animation-delay: 0.2s">
+                <svg class="w-8 h-8 text-orange-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.5a1 1 0 01-1-1V7a1 1 0 00-1-1H7a1 1 0 00-1 1v4a1 1 0 001 1H7z"></path></svg>
+                <h3 class="text-lg font-bold text-white mb-2">Design Feedback</h3>
+                <p class="text-gray-400 text-sm mb-4">Get feedback on resume layout</p>
+                <button onclick="openDesignFeedback()" class="w-full bg-orange-600/50 hover:bg-orange-600 text-white font-bold py-2 rounded-lg transition">Open</button>
+            </div>
+
+            <!-- ATS Score Simulator -->
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 animate-slide-up" style="animation-delay: 0.3s">
+                <svg class="w-8 h-8 text-red-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 1112 2.944a11.954 11.954 0 018.618 9.028M15 12a3 3 0 11-6 0 3 3 0 016 0zm6 0a1 1 0 11-2 0 1 1 0 012 0z"></path></svg>
+                <h3 class="text-lg font-bold text-white mb-2">ATS Score Simulator</h3>
+                <p class="text-gray-400 text-sm mb-4">Simulate HR keyword scanner</p>
+                <button onclick="openATSSimulator()" class="w-full bg-red-600/50 hover:bg-red-600 text-white font-bold py-2 rounded-lg transition">Open</button>
+            </div>
+
+            <!-- AI Career Roadmap -->
+            <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 animate-slide-up" style="animation-delay: 0.4s">
+                <svg class="w-8 h-8 text-emerald-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                <h3 class="text-lg font-bold text-white mb-2">Career Roadmap</h3>
+                <p class="text-gray-400 text-sm mb-4">Generate step-by-step career transition plan</p>
+                <a href="/career-roadmap" class="block text-center w-full bg-emerald-600/50 hover:bg-emerald-600 text-white font-bold py-2 rounded-lg transition">Open</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tool Modals Container -->
+    <div id="toolModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800/90 border border-slate-700/50 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="modalTitle" class="text-2xl font-bold gradient-text"></h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-white transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <div id="modalContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        function closeModal() {
+            document.getElementById('toolModal').classList.add('hidden');
+        }
+
+        function showModal(title, content) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('toolModal').classList.remove('hidden');
+        }
+
+        async function openSkillTracker() {
+            const content = `
+                <div class="space-y-4">
+                    <p class="text-gray-300 mb-4">Track and monitor your skill development over time</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="skillName" placeholder="Skill Name (e.g., Python)" class="bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500">
+                        <select id="proficiency" class="bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500">
+                            <option>Beginner</option>
+                            <option>Intermediate</option>
+                            <option>Advanced</option>
+                            <option>Expert</option>
+                        </select>
+                    </div>
+                    <input type="number" id="skillScore" placeholder="Score (0-100)" min="0" max="100" class="w-full bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-blue-500">
+                    <button onclick="saveSkill()" class="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold py-3 rounded-lg hover:from-blue-600 hover:to-cyan-600 transition">Add Skill</button>
+                    <div id="skillsList" class="mt-6 space-y-2"></div>
+                </div>
+            `;
+            showModal('Skill Growth Tracker', content);
+            loadSkills();
+        }
+
+        async function saveSkill() {
+            const skillName = document.getElementById('skillName').value;
+            const proficiency = document.getElementById('proficiency').value;
+            const score = document.getElementById('skillScore').value;
+
+            if (!skillName || !score) {
+                showNotification('Please fill all fields', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/skill-tracker', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({skill_name: skillName, proficiency: proficiency, score: parseFloat(score)})
+                });
+
+                if (response.ok) {
+                    showNotification('Skill added successfully!', 'success');
+                    document.getElementById('skillName').value = '';
+                    document.getElementById('skillScore').value = '';
+                    loadSkills();
+                }
+            } catch (error) {
+                showNotification('Error saving skill', 'error');
+            }
+        }
+
+        async function loadSkills() {
+            try {
+                const response = await fetch('/api/skill-tracker');
+                const data = await response.json();
+                
+                const skillsList = document.getElementById('skillsList');
+                if (data.skills && data.skills.length > 0) {
+                    skillsList.innerHTML = '<h4 class="text-lg font-bold text-white mb-3">Your Skills</h4>' +
+                        data.skills.map(skill => `
+                            <div class="bg-slate-700/30 p-3 rounded-lg border border-slate-600/30">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-white font-semibold">${skill.skill}</span>
+                                    <span class="text-cyan-400">${skill.score}%</span>
+                                </div>
+                                <div class="flex justify-between items-center mt-1">
+                                    <span class="text-gray-400 text-sm">${skill.level}</span>
+                                    <span class="text-gray-500 text-xs">${new Date(skill.date).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                        `).join('');
+                } else {
+                    skillsList.innerHTML = '<p class="text-gray-400 text-center">No skills tracked yet</p>';
+                }
+            } catch (error) {
+                console.error('Error loading skills:', error);
+            }
+        }
+
+        async function openCareerPredictor() {
+            const content = `
+                <div class="space-y-4">
+                    <p class="text-gray-300 mb-4">Get AI-powered career path predictions based on your resume</p>
+                    <textarea id="careerResumeText" placeholder="Paste your resume text here..." class="w-full h-48 bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-purple-500" required></textarea>
+                    <button onclick="predictCareer()" class="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-3 rounded-lg hover:from-purple-600 hover:to-pink-600 transition">Predict Career Path</button>
+                    <div id="careerResults" class="mt-6"></div>
+                </div>
+            `;
+            showModal('Career Path Predictor', content);
+        }
+
+        async function predictCareer() {
+            const resumeText = document.getElementById('careerResumeText').value;
+            if (!resumeText) {
+                showNotification('Please enter resume text', 'error');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('careerResults');
+            resultsDiv.innerHTML = '<div class="text-center"><div class="spinner"></div><p class="text-gray-400 mt-2">Analyzing career paths...</p></div>';
+
+            try {
+                const response = await fetch('/api/career-path', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({resume_text: resumeText})
+                });
+
+                const data = await response.json();
+                if (data.success && data.path) {
+                    resultsDiv.innerHTML = `
+                        <div class="space-y-4">
+                            <div class="bg-purple-600/20 border border-purple-500/30 rounded-lg p-4">
+                                <h4 class="text-lg font-bold text-purple-400 mb-3">Recommended Career Paths</h4>
+                                <ul class="list-disc list-inside text-gray-300 space-y-2">
+                                    ${data.path.next_roles.map(role => `<li>${role}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="bg-pink-600/20 border border-pink-500/30 rounded-lg p-4">
+                                <h4 class="text-lg font-bold text-pink-400 mb-3">Growth Areas</h4>
+                                <ul class="list-disc list-inside text-gray-300 space-y-2">
+                                    ${data.path.growth_areas.map(area => `<li>${area}</li>`).join('')}
+                                </ul>
+                            </div>
+                            ${data.path.salary_range ? `<div class="bg-green-600/20 border border-green-500/30 rounded-lg p-4">
+                                <h4 class="text-lg font-bold text-green-400 mb-2">Estimated Salary Range</h4>
+                                <p class="text-gray-300 text-xl">${data.path.salary_range}</p>
+                            </div>` : ''}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = '<p class="text-red-400">Error predicting career path</p>';
+            }
+        }
+
+        async function openDesignFeedback() {
+            const content = `
+                <div class="space-y-4">
+                    <p class="text-gray-300 mb-4">Get AI feedback on your resume design and readability</p>
+                    <textarea id="designResumeText" placeholder="Paste your resume text here..." class="w-full h-48 bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-orange-500" required></textarea>
+                    <button onclick="analyzeDesign()" class="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold py-3 rounded-lg hover:from-orange-600 hover:to-red-600 transition">Analyze Design</button>
+                    <div id="designResults" class="mt-6"></div>
+                </div>
+            `;
+            showModal('Design Feedback', content);
+        }
+
+        async function analyzeDesign() {
+            const resumeText = document.getElementById('designResumeText').value;
+            if (!resumeText) {
+                showNotification('Please enter resume text', 'error');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('designResults');
+            resultsDiv.innerHTML = '<div class="text-center"><div class="spinner"></div><p class="text-gray-400 mt-2">Analyzing design...</p></div>';
+
+            try {
+                const response = await fetch('/api/design-feedback', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({resume_text: resumeText})
+                });
+
+                const data = await response.json();
+                if (data.success && data.feedback) {
+                    resultsDiv.innerHTML = `
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-orange-600/20 border border-orange-500/30 rounded-lg p-4 text-center">
+                                    <p class="text-gray-400 text-sm mb-1">Design Score</p>
+                                    <p class="text-3xl font-bold text-orange-400">${data.feedback.design_score}%</p>
+                                </div>
+                                <div class="bg-red-600/20 border border-red-500/30 rounded-lg p-4 text-center">
+                                    <p class="text-gray-400 text-sm mb-1">Readability</p>
+                                    <p class="text-3xl font-bold text-red-400">${data.feedback.readability_score}%</p>
+                                </div>
+                            </div>
+                            <div class="bg-slate-700/30 rounded-lg p-4">
+                                <h4 class="text-lg font-bold text-white mb-3">Improvements</h4>
+                                <ul class="list-disc list-inside text-gray-300 space-y-2">
+                                    ${data.feedback.improvements.map(imp => `<li>${imp}</li>`).join('')}
+                                </ul>
+                            </div>
+                            ${data.feedback.formatting_suggestions?.length > 0 ? `<div class="bg-slate-700/30 rounded-lg p-4">
+                                <h4 class="text-lg font-bold text-white mb-3">Formatting Suggestions</h4>
+                                <ul class="list-disc list-inside text-gray-300 space-y-2">
+                                    ${data.feedback.formatting_suggestions.map(sug => `<li>${sug}</li>`).join('')}
+                                </ul>
+                            </div>` : ''}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = '<p class="text-red-400">Error analyzing design</p>';
+            }
+        }
+
+        async function openATSSimulator() {
+            const content = `
+                <div class="space-y-4">
+                    <p class="text-gray-300 mb-4">Simulate how ATS systems scan and score your resume</p>
+                    <textarea id="atsResumeText" placeholder="Paste your resume text here..." class="w-full h-32 bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-red-500" required></textarea>
+                    <textarea id="atsJobDesc" placeholder="Paste job description here..." class="w-full h-32 bg-slate-700/50 text-white px-4 py-2 rounded-lg border border-slate-600/50 focus:outline-none focus:border-red-500" required></textarea>
+                    <button onclick="simulateATS()" class="w-full bg-gradient-to-r from-red-500 to-pink-500 text-white font-bold py-3 rounded-lg hover:from-red-600 hover:to-pink-600 transition">Run ATS Simulation</button>
+                    <div id="atsResults" class="mt-6"></div>
+                </div>
+            `;
+            showModal('ATS Score Simulator', content);
+        }
+
+        async function simulateATS() {
+            const resumeText = document.getElementById('atsResumeText').value;
+            const jobDesc = document.getElementById('atsJobDesc').value;
+            
+            if (!resumeText || !jobDesc) {
+                showNotification('Please fill all fields', 'error');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('atsResults');
+            resultsDiv.innerHTML = '<div class="text-center"><div class="spinner"></div><p class="text-gray-400 mt-2">Running ATS simulation...</p></div>';
+
+            try {
+                const response = await fetch('/api/ats-simulator', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({resume_text: resumeText, job_description: jobDesc})
+                });
+
+                const data = await response.json();
+                if (data.success && data.result) {
+                    const passed = data.result.passed_screening;
+                    resultsDiv.innerHTML = `
+                        <div class="space-y-4">
+                            <div class="bg-${passed ? 'green' : 'red'}-600/20 border border-${passed ? 'green' : 'red'}-500/30 rounded-lg p-6 text-center">
+                                <p class="text-${passed ? 'green' : 'red'}-400 text-lg mb-2">${passed ? '✓ Passed ATS Screening' : '✗ Did Not Pass ATS'}</p>
+                                <p class="text-5xl font-bold text-white">${data.result.ats_score}%</p>
+                            </div>
+                            ${data.result.missing_keywords?.length > 0 ? `<div class="bg-yellow-600/20 border border-yellow-500/30 rounded-lg p-4">
+                                <h4 class="text-lg font-bold text-yellow-400 mb-3">Missing Keywords</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    ${data.result.missing_keywords.map(kw => `<span class="px-3 py-1 bg-yellow-600/30 text-yellow-300 rounded-full text-sm">${kw}</span>`).join('')}
+                                </div>
+                            </div>` : ''}
+                            ${data.result.formatting_issues?.length > 0 ? `<div class="bg-orange-600/20 border border-orange-500/30 rounded-lg p-4">
+                                <h4 class="text-lg font-bold text-orange-400 mb-3">Formatting Issues</h4>
+                                <ul class="list-disc list-inside text-gray-300 space-y-1">
+                                    ${data.result.formatting_issues.map(issue => `<li>${issue}</li>`).join('')}
+                                </ul>
+                            </div>` : ''}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = '<p class="text-red-400">Error running ATS simulation</p>';
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-600',
+                error: 'bg-red-600',
+                info: 'bg-blue-600'
+            };
+            
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 ${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg z-[60] animate-slide-up`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.remove(), 3000);
+        }
+    </script>
+
+    <!-- Shared Footer -->
+    {% include 'footer.html' %}
+</body>
+</html>

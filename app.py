@@ -1,0 +1,2409 @@
+from flask import Flask, render_template, request, jsonify, send_file, session, redirect, url_for
+from flask_cors import CORS
+from flask_sqlalchemy import SQLAlchemy
+from werkzeug.utils import secure_filename
+import os
+import json
+import re
+import sqlite3
+from datetime import datetime, timedelta
+import io
+from reportlab.lib.pagesizes import letter, A4
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak, Image
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch, cm
+from reportlab.lib import colors
+from reportlab.pdfgen import canvas
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT, TA_JUSTIFY
+import google.generativeai as genai
+import PyPDF2
+import docx
+from pathlib import Path
+from functools import wraps
+import threading
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment
+import base64
+from io import BytesIO
+from collections import Counter
+import statistics
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+app = Flask(__name__)
+CORS(app)
+
+# Configuration — use /tmp on Vercel (read-only filesystem), local otherwise
+IS_VERCEL = os.environ.get('VERCEL') == '1'
+UPLOAD_DIR = '/tmp/resume_uploads' if IS_VERCEL else 'temp_uploads'
+DB_PATH = '/tmp/resume_analyzer.db' if IS_VERCEL else 'instance/resume_analyzer.db'
+
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-me-in-production-please')
+app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
+app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
+app.config['UPLOAD_FOLDER'] = UPLOAD_DIR
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+# Initialize extensions
+from database import db
+db.init_app(app)
+
+# Initialize Flask-Login
+from flask_login import LoginManager
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'auth.login'
+
+# Initialize Gemini
+def init_gemini():
+    api_key = os.getenv('GEMINI_API_KEY')
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY not found in environment variables. Please add it to your .env file.")
+    genai.configure(api_key=api_key)
+
+init_gemini()
+
+# Database Models
+class Resume(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    filename = db.Column(db.String(200), nullable=False)
+    text_content = db.Column(db.Text)
+    version = db.Column(db.Integer, default=1)
+    version_name = db.Column(db.String(100))
+    parent_resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    analyses = db.relationship('Analysis', backref='resume', lazy=True)
+
+class Analysis(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
+    job_title = db.Column(db.String(200))
+    company = db.Column(db.String(200))
+    jd_text = db.Column(db.Text)
+    analysis_data = db.Column(db.JSON)
+    overall_score = db.Column(db.Float)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class SkillTracker(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    skill_name = db.Column(db.String(100))
+    proficiency_level = db.Column(db.String(20))
+    score = db.Column(db.Float)
+    tracked_date = db.Column(db.DateTime, default=datetime.utcnow)
+
+class JobApplication(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    company = db.Column(db.String(200))
+    job_title = db.Column(db.String(200))
+    job_url = db.Column(db.String(500))
+    status = db.Column(db.String(50), default='Applied')
+    applied_date = db.Column(db.DateTime, default=datetime.utcnow)
+    follow_up_date = db.Column(db.DateTime)
+    notes = db.Column(db.Text)
+    resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
+
+class ResumeTemplate(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100))
+    industry = db.Column(db.String(100))
+    template_data = db.Column(db.JSON)
+    description = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class LinkedInProfile(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    profile_data = db.Column(db.JSON)
+    headline = db.Column(db.String(200))
+    summary = db.Column(db.Text)
+    analyzed_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class ContactMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), nullable=False)
+    subject = db.Column(db.String(200), nullable=False)
+    category = db.Column(db.String(50), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    ip_address = db.Column(db.String(45))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_read = db.Column(db.Boolean, default=False)
+    replied_at = db.Column(db.DateTime)
+
+# Import User models so SQLAlchemy metadata knows about them
+from models.user import User, PasswordResetToken, EmailVerificationToken
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+# Register Blueprints
+from routes.auth import auth_bp
+app.register_blueprint(auth_bp)
+
+# Helper Functions
+def extract_text_from_pdf(file_path):
+    try:
+        text = ""
+        with open(file_path, 'rb') as file:
+            pdf_reader = PyPDF2.PdfReader(file)
+            for page in pdf_reader.pages:
+                text += page.extract_text() + "\n"
+        return text
+    except Exception as e:
+        return f"Error reading PDF: {str(e)}"
+
+def extract_text_from_docx(file_path):
+    try:
+        doc = docx.Document(file_path)
+        text = "\n".join([para.text for para in doc.paragraphs])
+        return text
+    except Exception as e:
+        return f"Error reading DOCX: {str(e)}"
+
+def extract_text_from_file(file_path):
+    file_ext = Path(file_path).suffix.lower()
+    if file_ext == '.pdf':
+        return extract_text_from_pdf(file_path)
+    elif file_ext == '.docx':
+        return extract_text_from_docx(file_path)
+    elif file_ext == '.txt':
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                return f.read()
+        except Exception as e:
+            return f"Error reading TXT: {str(e)}"
+    else:
+        return "Unsupported file format"
+
+def extract_skills_fallback(resume_text, job_description, matched=True):
+    """Fallback skill extraction using keyword matching"""
+    # Common technical skills database
+    all_skills = [
+        'Python', 'Java', 'JavaScript', 'TypeScript', 'C++', 'C#', 'Ruby', 'PHP', 'Swift', 'Kotlin',
+        'React', 'Angular', 'Vue', 'Node.js', 'Express', 'Django', 'Flask', 'Spring Boot',
+        'HTML', 'CSS', 'SQL', 'NoSQL', 'MongoDB', 'PostgreSQL', 'MySQL', 'Redis',
+        'AWS', 'Azure', 'GCP', 'Docker', 'Kubernetes', 'Jenkins', 'Git', 'CI/CD',
+        'Machine Learning', 'Deep Learning', 'TensorFlow', 'PyTorch', 'Data Analysis',
+        'REST API', 'GraphQL', 'Microservices', 'Agile', 'Scrum', 'JIRA',
+        'Excel', 'Tableau', 'Power BI', 'SAP', 'Salesforce', 'API', 'DevOps',
+        'Cloud Computing', 'Linux', 'Unix', 'Windows Server', 'Networking',
+        'Pandas', 'NumPy', 'Scikit-learn', 'Spark', 'Hadoop', 'ETL',
+        'Communication', 'Leadership', 'Problem Solving', 'Team Collaboration',
+        'Project Management', 'Analytical Skills', 'Critical Thinking'
+    ]
+    
+    resume_lower = resume_text.lower()
+    job_lower = job_description.lower()
+    
+    matched_skills = []
+    missing_skills = []
+    
+    for skill in all_skills:
+        skill_lower = skill.lower()
+        in_resume = skill_lower in resume_lower
+        in_job = skill_lower in job_lower
+        
+        if in_resume and in_job:
+            matched_skills.append(skill)
+        elif in_job and not in_resume:
+            missing_skills.append(skill)
+    
+    if matched:
+        return matched_skills[:15] if matched_skills else ['Communication', 'Problem Solving', 'Team Work']
+    else:
+        return missing_skills[:10] if missing_skills else ['Advanced Skills', 'Certifications', 'Leadership']
+
+def analyze_resume_with_gemini(resume_text, job_description, language='English'):
+    try:
+        print(f"DEBUG - Starting analysis with resume length: {len(resume_text)}, job desc length: {len(job_description)}")
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        
+        prompt = f"""Analyze this resume against the job description in {language}. Provide detailed analysis in JSON format.
+
+RESUME:
+{resume_text[:3000]}
+
+JOB DESCRIPTION:
+{job_description[:2000]}
+
+IMPORTANT: Extract ALL technical skills, soft skills, and tools from BOTH the resume and job description. Compare them carefully.
+
+Respond ONLY with valid JSON (no markdown, no code blocks, no explanations):
+{{
+    "overall_score": <0-100>,
+    "skill_match": <0-100>,
+    "experience_fit": <0-100>,
+    "ats_score": <0-100>,
+    "matched_skills": [<list of skills found in BOTH resume AND job description - minimum 5 skills>],
+    "missing_skills": [<list of skills in job description but NOT in resume - minimum 3 skills>],
+    "strengths": [<list of 4-5 specific key strengths with details>],
+    "gaps": [<list of 4-5 specific areas for improvement>],
+    "summary": "<comprehensive 3-4 sentence summary highlighting key findings>",
+    "suggestions": [<list of 5-6 actionable, specific suggestions for improvement>],
+    "keywords": [<list of 10+ important keywords from job description>],
+    "certifications_found": [<list of certifications mentioned>],
+    "ats_readability": "<brief readability assessment>",
+    "cover_letter_summary": "<brief cover letter idea>"
+}}
+
+CRITICAL: Ensure matched_skills and missing_skills arrays are populated with actual skill names, not empty."""
+
+        print("DEBUG - Sending request to Gemini API...")
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        print(f"DEBUG - Received response: {text[:200]}...")
+        
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                analysis = json.loads(json_match.group())
+            else:
+                analysis = json.loads(text.split('```')[1].split('```')[0])
+        else:
+            analysis = json.loads(text)
+        
+        # Fallback: Extract skills if Gemini didn't provide them
+        if not analysis.get('matched_skills') or len(analysis.get('matched_skills', [])) == 0:
+            print("DEBUG - Extracting skills manually as fallback...")
+            analysis['matched_skills'] = extract_skills_fallback(resume_text, job_description, matched=True)
+        
+        if not analysis.get('missing_skills') or len(analysis.get('missing_skills', [])) == 0:
+            print("DEBUG - Extracting missing skills manually as fallback...")
+            analysis['missing_skills'] = extract_skills_fallback(resume_text, job_description, matched=False)
+        
+        print(f"DEBUG - Analysis parsed successfully. Matched: {len(analysis.get('matched_skills', []))}, Missing: {len(analysis.get('missing_skills', []))}")
+        return analysis
+    except json.JSONDecodeError as e:
+        print(f"JSON Error: {e}, Response: {text}")
+        return None
+    except Exception as e:
+        print(f"Gemini API Error: {str(e)}")
+        return None
+
+def enhance_resume_with_gemini(resume_text, focus_mode='Corporate'):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Enhance this resume for {focus_mode} role. Improve language, action verbs, and impact. Keep structure and return as plain text only.
+
+ORIGINAL RESUME:
+{resume_text[:2000]}"""
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        return f"Error enhancing resume: {str(e)}"
+
+def generate_cover_letter(resume_text, job_description):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Generate a professional cover letter based on this resume and job description. Return as plain text only, no markdown.
+
+RESUME:
+{resume_text[:1500]}
+
+JOB DESCRIPTION:
+{job_description[:1500]}"""
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        return f"Error generating cover letter: {str(e)}"
+
+def generate_career_roadmap(current_role, target_role, timeline, skills):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""You are an expert tech career coach. Generate a step-by-step career roadmap for someone transitioning from their current role to a target role over a given timeline.
+
+Current Role: {current_role}
+Target Role: {target_role}
+Timeline: {timeline}
+Current Skills: {skills}
+
+Respond ONLY with a valid, parseable JSON object matching exactly this structure:
+{{
+  "overview": "A brief 2-sentence encouraging overview of the transition.",
+  "phases": [
+    {{
+      "phase_name": "e.g., Phase 1: Foundation (Months 1-3)",
+      "focus": "Main objective of this phase",
+      "skills_to_learn": ["Skill 1", "Skill 2"],
+      "action_items": ["Action 1", "Action 2", "Action 3"]
+    }},
+    ... (add as many phases as appropriate for the timeline)
+  ],
+  "certifications": ["Recommended Cert 1", "Recommended Cert 2"],
+  "final_advice": "One sentence of parting advice."
+}}"""
+        response = model.generate_content(prompt)
+        # Clean potential markdown wrapping
+        text = response.text.strip()
+        if text.startswith('```json'): text = text[7:]
+        if text.startswith('```'): text = text[3:]
+        if text.endswith('```'): text = text[:-3]
+        return json.loads(text.strip())
+    except Exception as e:
+        print(f"Roadmap AI Error: {e}")
+        return None
+
+def generate_mock_interview_questions(resume_text, job_description, count=5):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Generate {count} realistic interview questions based on this resume and job description. Respond ONLY with valid JSON (no markdown, no code blocks):
+
+RESUME:
+{resume_text[:1500]}
+
+JOB DESCRIPTION:
+{job_description[:1500]}
+
+Respond ONLY with JSON:
+{{"questions": ["question1", "question2", ...]}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{{.*"questions".*\}}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"questions": []}
+    except Exception as e:
+        return {"questions": [], "error": str(e)}
+
+def generate_skill_recommendations(resume_text, job_description):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Analyze skills and provide learning recommendations. Return ONLY valid JSON (no markdown):
+
+RESUME:
+{resume_text[:1500]}
+
+JOB DESCRIPTION:
+{job_description[:1500]}
+
+Respond ONLY with JSON:
+{{"skills_to_learn": ["skill1", "skill2"], "resources": ["resource1", "resource2"], "timeline_weeks": 12}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"skills_to_learn": [], "resources": []}
+    except Exception as e:
+        return {"skills_to_learn": [], "resources": []}
+
+def predict_career_path(resume_text):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Based on this resume, predict career paths and suggest next roles. Return ONLY valid JSON:
+
+RESUME:
+{resume_text[:1500]}
+
+Respond ONLY with JSON:
+{{"next_roles": ["role1", "role2"], "growth_areas": ["area1", "area2"], "salary_range": "$100k-$150k"}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"next_roles": [], "growth_areas": []}
+    except Exception as e:
+        return {"next_roles": [], "growth_areas": []}
+
+def get_ats_score(resume_text, job_description):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Simulate ATS screening. Analyze keyword match, formatting, and readability. Return ONLY valid JSON:
+
+RESUME:
+{resume_text[:1500]}
+
+JOB DESCRIPTION:
+{job_description[:1000]}
+
+Respond ONLY with JSON:
+{{"ats_score": 85, "passed_screening": true, "missing_keywords": ["keyword1"], "formatting_issues": ["issue1"]}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"ats_score": 0, "passed_screening": False}
+    except Exception as e:
+        return {"ats_score": 0, "passed_screening": False}
+
+def analyze_design_feedback(resume_text):
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Analyze resume design, readability, and visual appeal. Return ONLY valid JSON:
+
+RESUME:
+{resume_text[:1500]}
+
+Respond ONLY with JSON:
+{{"design_score": 75, "readability_score": 80, "improvements": ["improvement1"], "formatting_suggestions": ["suggestion1"]}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"design_score": 0, "readability_score": 0, "improvements": []}
+    except Exception as e:
+        return {"design_score": 0, "readability_score": 0, "improvements": []}
+
+def extract_keywords_from_job(job_description):
+    """Extract keywords from job description for ATS optimization"""
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Extract important keywords and phrases from this job description. Return ONLY valid JSON:
+
+JOB DESCRIPTION:
+{job_description[:2000]}
+
+Respond ONLY with JSON:
+{{"required_skills": ["skill1", "skill2"], "technical_keywords": ["keyword1"], "soft_skills": ["skill1"], "certifications": ["cert1"], "tools": ["tool1"]}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"required_skills": [], "technical_keywords": [], "soft_skills": [], "certifications": [], "tools": []}
+    except Exception as e:
+        return {"required_skills": [], "technical_keywords": [], "soft_skills": [], "certifications": [], "tools": []}
+
+def optimize_resume_keywords(resume_text, job_description):
+    """Suggest where to add missing keywords in resume"""
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Analyze this resume and suggest where to add missing keywords from job description. Return ONLY valid JSON:
+
+RESUME:
+{resume_text[:2000]}
+
+JOB DESCRIPTION:
+{job_description[:1500]}
+
+Respond ONLY with JSON:
+{{"missing_keywords": ["keyword1"], "suggestions": [{{"keyword": "Python", "section": "Skills", "suggestion": "Add Python to technical skills section"}}], "ats_score_improvement": 15}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"missing_keywords": [], "suggestions": [], "ats_score_improvement": 0}
+    except Exception as e:
+        return {"missing_keywords": [], "suggestions": [], "ats_score_improvement": 0}
+
+def analyze_linkedin_profile(linkedin_data, resume_text):
+    """Analyze LinkedIn profile consistency with resume"""
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Compare LinkedIn profile with resume and provide optimization suggestions. Return ONLY valid JSON:
+
+LINKEDIN PROFILE:
+{str(linkedin_data)[:1500]}
+
+RESUME:
+{resume_text[:1500]}
+
+Respond ONLY with JSON:
+{{"consistency_score": 85, "discrepancies": ["discrepancy1"], "linkedin_improvements": ["improvement1"], "headline_suggestions": ["headline1"]}}"""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"consistency_score": 0, "discrepancies": [], "linkedin_improvements": [], "headline_suggestions": []}
+    except Exception as e:
+        return {"consistency_score": 0, "discrepancies": [], "linkedin_improvements": [], "headline_suggestions": []}
+
+def predict_salary_range(resume_text, job_title, location="USA", experience_level="", industry="", company_size="", current_salary=""):
+    """Predict comprehensive salary range with market analysis"""
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Analyze this candidate's profile and provide comprehensive salary insights. Return ONLY valid JSON:
+
+RESUME:
+{resume_text[:1500]}
+
+JOB DETAILS:
+- Title: {job_title}
+- Location: {location}
+- Experience Level: {experience_level}
+- Industry: {industry}
+- Company Size: {company_size}
+- Current Salary: {current_salary}
+
+Provide realistic salary ranges based on 2024-2025 market data. Consider experience level, location, industry, and company size.
+
+Respond ONLY with JSON:
+{{
+    "min_salary": 75000,
+    "max_salary": 135000,
+    "median_salary": 105000,
+    "factors": ["Experience level", "Location premium", "Industry demand", "Technical skills match"],
+    "negotiation_tips": [
+        "Research market rates using Glassdoor, Levels.fyi, and Blind",
+        "Highlight unique skills that match job requirements",
+        "Consider total compensation package beyond base salary"
+    ],
+    "market_analysis": {{
+        "demand_level": "High",
+        "growth_outlook": "Strong",
+        "key_skills_premium": ["Skill1", "Skill2"]
+    }},
+    "location_adjustment": {{
+        "cost_of_living_factor": 1.2,
+        "local_market_notes": "Tech hub with high demand"
+    }},
+    "industry_insights": {{
+        "avg_bonus_percent": 15,
+        "equity_common": true,
+        "benefits_quality": "Excellent"
+    }},
+    "career_progression": {{
+        "next_level_salary_range": "130k-180k",
+        "promotion_timeline": "2-3 years",
+        "required_skills": ["Leadership", "Advanced Technical Skills"]
+    }}
+}}
+
+IMPORTANT: Base salary ranges on realistic 2024-2025 market data for the specified job title, location, and experience level."""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {
+            "min_salary": 60000, "max_salary": 120000, "median_salary": 90000, 
+            "factors": ["Experience", "Location", "Skills"], 
+            "negotiation_tips": ["Research market rates", "Highlight unique value"],
+            "market_analysis": {"demand_level": "Moderate", "growth_outlook": "Stable"},
+            "location_adjustment": {"cost_of_living_factor": 1.0},
+            "industry_insights": {"avg_bonus_percent": 10, "equity_common": False},
+            "career_progression": {"next_level_salary_range": "N/A", "promotion_timeline": "N/A"}
+        }
+    except Exception as e:
+        return {
+            "min_salary": 50000, "max_salary": 100000, "median_salary": 75000, 
+            "factors": ["Market conditions", "Experience level"], 
+            "negotiation_tips": ["Research thoroughly", "Know your worth"],
+            "market_analysis": {"demand_level": "Moderate", "growth_outlook": "Stable"},
+            "location_adjustment": {"cost_of_living_factor": 1.0},
+            "industry_insights": {"avg_bonus_percent": 5, "equity_common": False},
+            "career_progression": {"next_level_salary_range": "N/A", "promotion_timeline": "N/A"}
+        }
+
+def generate_interview_prep(resume_text, job_description, company_name=""):
+    """Generate comprehensive interview preparation"""
+    try:
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Generate comprehensive interview preparation with questions AND sample answers. Return ONLY valid JSON:
+
+RESUME:
+{resume_text[:1500]}
+
+JOB DESCRIPTION:
+{job_description[:1500]}
+
+COMPANY: {company_name}
+
+Respond ONLY with JSON:
+{{
+    "behavioral_questions": [
+        {{"question": "question text", "answer": "detailed sample answer"}},
+        {{"question": "question text", "answer": "detailed sample answer"}}
+    ],
+    "technical_questions": [
+        {{"question": "question text", "answer": "detailed sample answer"}},
+        {{"question": "question text", "answer": "detailed sample answer"}}
+    ],
+    "star_examples": [{{"situation": "...", "task": "...", "action": "...", "result": "..."}}],
+    "company_specific_tips": ["tip1"]
+}}
+
+IMPORTANT: Generate 5-6 behavioral questions and 4-5 technical questions with detailed, personalized sample answers based on the resume."""
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+        if text.startswith('```'):
+            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            if json_match:
+                return json.loads(json_match.group())
+        else:
+            return json.loads(text)
+        return {"behavioral_questions": [], "technical_questions": [], "star_examples": [], "company_specific_tips": []}
+    except Exception as e:
+        return {"behavioral_questions": [], "technical_questions": [], "star_examples": [], "company_specific_tips": []}
+
+# Routes - Main
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/dashboard')
+def dashboard():
+    return redirect(url_for('upload_page'))
+
+@app.route('/upload')
+def upload_page():
+    return render_template('upload.html')
+
+@app.route('/job-tracker')
+def job_tracker_page():
+    return render_template('job_tracker.html')
+
+@app.route('/career-roadmap')
+def career_roadmap_page():
+    return render_template('career_roadmap.html')
+
+@app.route('/interview-prep')
+def interview_prep_page():
+    return render_template('interview_prep.html')
+
+@app.route('/salary-insights')
+def salary_insights_page():
+    return render_template('salary_insights.html')
+
+# Support & Legal Pages
+@app.route('/faq')
+def faq_page():
+    return render_template('faq.html')
+
+@app.route('/contact')
+def contact_page():
+    return render_template('contact.html')
+
+@app.route('/help')
+def help_page():
+    return render_template('help.html')
+
+@app.route('/documentation')
+def documentation_page():
+    return render_template('documentation.html')
+
+@app.route('/about')
+def about_page():
+    return render_template('about.html')
+
+@app.route('/privacy')
+def privacy_page():
+    return render_template('privacy.html')
+
+@app.route('/terms')
+def terms_page():
+    return render_template('terms.html')
+
+@app.route('/cookies')
+def cookies_page():
+    return render_template('cookies.html')
+
+@app.route('/tools')
+def tools_page():
+    return render_template('tools.html')
+
+@app.route('/admin')
+def admin_page():
+    return render_template('admin.html')
+
+@app.route('/reports')
+def reports_page():
+    return render_template('reports.html')
+
+@app.route('/results')
+def results_page():
+    return render_template('results.html')
+
+# API Routes - Upload
+@app.route('/api/upload', methods=['POST'])
+def upload_file():
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file provided', 'code': 'NO_FILE'}), 400
+        
+        file = request.files['file']
+        if file.filename == '':
+            return jsonify({'error': 'No file selected', 'code': 'EMPTY_FILE'}), 400
+        
+        # Validate file extension
+        allowed_extensions = {'.pdf', '.docx', '.txt'}
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in allowed_extensions:
+            return jsonify({
+                'error': f'Unsupported file type: {file_ext}. Please upload PDF, DOCX, or TXT files.',
+                'code': 'INVALID_FILE_TYPE'
+            }), 400
+        
+        # Check file size (50MB limit)
+        if hasattr(file, 'content_length') and file.content_length > 50 * 1024 * 1024:
+            return jsonify({
+                'error': 'File size exceeds 50MB limit',
+                'code': 'FILE_TOO_LARGE'
+            }), 400
+        
+        filename = secure_filename(file.filename)
+        # Add timestamp to avoid conflicts
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        name, ext = os.path.splitext(filename)
+        filename = f"{name}_{timestamp}{ext}"
+        
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        text = extract_text_from_file(filepath)
+        if text.startswith("Error"):
+            os.remove(filepath)  # Clean up failed file
+            return jsonify({'error': text, 'code': 'EXTRACTION_FAILED'}), 400
+        
+        # Validate extracted text
+        if len(text.strip()) < 50:
+            os.remove(filepath)
+            return jsonify({
+                'error': 'Extracted text is too short. Please ensure the file contains readable content.',
+                'code': 'INSUFFICIENT_CONTENT'
+            }), 400
+        
+        resume = Resume(user_id=1, filename=filename, text_content=text)
+        db.session.add(resume)
+        db.session.commit()
+
+        # Clean up old temp files (keep only last 10 files per user)
+        cleanup_old_files(1)
+
+        return jsonify({
+            'success': True,
+            'filename': filename,
+            'text': text,
+            'preview': text[:1000] + "..." if len(text) > 1000 else text,
+            'resume_id': resume.id,
+            'word_count': len(text.split()),
+            'char_count': len(text)
+        })
+    except Exception as e:
+        app.logger.error(f"Upload error for user {1}: {str(e)}")
+        return jsonify({'error': 'Internal server error during file upload', 'code': 'INTERNAL_ERROR'}), 500
+
+def cleanup_old_files(user_id):
+    """Clean up old temporary files to save space"""
+    try:
+        user_resumes = Resume.query.filter_by(user_id=user_id).order_by(Resume.created_at.desc()).all()
+        if len(user_resumes) > 10:
+            for old_resume in user_resumes[10:]:
+                old_filepath = os.path.join(app.config['UPLOAD_FOLDER'], old_resume.filename)
+                if os.path.exists(old_filepath):
+                    os.remove(old_filepath)
+                db.session.delete(old_resume)
+            db.session.commit()
+    except Exception as e:
+        app.logger.error(f"Cleanup error: {str(e)}")
+
+# API Routes - Analysis
+@app.route('/api/analyze', methods=['POST'])
+def analyze():
+    try:
+        data = request.json
+        if not data:
+            return jsonify({'error': 'No data provided', 'code': 'NO_DATA'}), 400
+
+        resume_text = data.get('resume_text', '').strip()
+        job_description = data.get('job_description', '').strip()
+        language = data.get('language', 'English')
+        resume_id = data.get('resume_id')
+
+        # Validate inputs
+        if not resume_text:
+            return jsonify({'error': 'Resume text is required', 'code': 'NO_RESUME'}), 400
+        
+        if not job_description:
+            return jsonify({'error': 'Job description is required', 'code': 'NO_JOB_DESC'}), 400
+        
+        if len(resume_text) < 100:
+            return jsonify({'error': 'Resume text is too short for meaningful analysis', 'code': 'RESUME_TOO_SHORT'}), 400
+        
+        if len(job_description) < 10:
+            return jsonify({'error': 'Job description is too short for meaningful analysis', 'code': 'JOB_DESC_TOO_SHORT'}), 400
+        
+        # Perform analysis with timeout handling
+        try:
+            analysis = analyze_resume_with_gemini(resume_text, job_description, language)
+            if not analysis:
+                return jsonify({
+                    'error': 'AI analysis failed. Please try again or contact support.',
+                    'code': 'AI_ANALYSIS_FAILED'
+                }), 500
+            
+            # Validate analysis structure
+            required_fields = ['overall_score', 'skill_match', 'experience_fit', 'ats_score']
+            missing_fields = [field for field in required_fields if field not in analysis]
+            if missing_fields:
+                app.logger.warning(f"Analysis missing fields: {missing_fields}")
+                # Set default values for missing fields
+                for field in missing_fields:
+                    analysis[field] = 0
+            
+            # Ensure all scores are numeric and within range
+            for field in required_fields:
+                if not isinstance(analysis[field], (int, float)):
+                    analysis[field] = 0
+                analysis[field] = max(0, min(100, analysis[field]))
+            
+            # Ensure required lists exist
+            analysis.setdefault('matched_skills', [])
+            analysis.setdefault('missing_skills', [])
+            analysis.setdefault('strengths', [])
+            analysis.setdefault('gaps', [])
+            analysis.setdefault('suggestions', [])
+            analysis.setdefault('keywords', [])
+            analysis.setdefault('summary', 'Analysis completed successfully.')
+            
+        except Exception as ai_error:
+            app.logger.error(f"AI Analysis error: {str(ai_error)}")
+            print(f"DEBUG - AI Analysis error: {str(ai_error)}")  # Debug print
+            return jsonify({
+                'error': f'AI analysis failed: {str(ai_error)}',
+                'code': 'AI_SERVICE_ERROR'
+            }), 503
+        
+        # Save analysis to database
+        try:
+            analysis_record = Analysis(
+                user_id=1,
+                resume_id=resume_id,
+                jd_text=job_description[:2000],  # Limit job description length in DB
+                analysis_data=analysis,
+                overall_score=analysis.get('overall_score', 0)
+            )
+            db.session.add(analysis_record)
+            db.session.commit()
+        except Exception as db_error:
+            app.logger.error(f"Database error during analysis save: {str(db_error)}")
+            # Don't fail the request if DB save fails
+            pass
+
+        return jsonify({
+            'success': True, 
+            'analysis': analysis,
+            'analysis_id': analysis_record.id if 'analysis_record' in locals() else None,
+            'timestamp': datetime.now().isoformat()
+        })
+        
+    except Exception as e:
+        app.logger.error(f"Analysis error for user {1}: {str(e)}")
+        return jsonify({
+            'error': 'Internal server error during analysis',
+            'code': 'INTERNAL_ERROR'
+        }), 500
+
+# API Routes - Enhance
+@app.route('/api/enhance', methods=['POST'])
+def enhance():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        focus_mode = data.get('focus_mode', 'Corporate')
+
+        if not resume_text:
+            return jsonify({'error': 'Resume text required'}), 400
+        
+        enhanced = enhance_resume_with_gemini(resume_text, focus_mode)
+        return jsonify({'success': True, 'enhanced_resume': enhanced})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# API Routes - Cover Letter
+@app.route('/api/cover-letter', methods=['POST'])
+def cover_letter():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        job_description = data.get('job_description', '')
+
+        if not resume_text or not job_description:
+            return jsonify({'error': 'Resume and Job Description required'}), 400
+        
+        letter = generate_cover_letter(resume_text, job_description)
+        return jsonify({'success': True, 'cover_letter': letter})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# API Routes - Mock Interview
+@app.route('/api/mock-interview', methods=['POST'])
+def mock_interview():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        job_description = data.get('job_description', '')
+        count = data.get('count', 5)
+
+        if not resume_text or not job_description:
+            return jsonify({'error': 'Resume and Job Description required'}), 400
+        
+        questions = generate_mock_interview_questions(resume_text, job_description, count)
+        return jsonify({'success': True, 'questions': questions.get('questions', [])})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/skill-recommendations', methods=['POST'])
+def skill_recommendations():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        job_description = data.get('job_description', '')
+
+        if not resume_text or not job_description:
+            return jsonify({'error': 'Resume and Job Description required'}), 400
+        
+        recommendations = generate_skill_recommendations(resume_text, job_description)
+        return jsonify({'success': True, 'recommendations': recommendations})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/career-path', methods=['POST'])
+def career_path():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+
+        if not resume_text:
+            return jsonify({'error': 'Resume text required'}), 400
+        
+        path = predict_career_path(resume_text)
+        return jsonify({'success': True, 'path': path})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/ats-simulator', methods=['POST'])
+def ats_simulator():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        job_description = data.get('job_description', '')
+
+        if not resume_text or not job_description:
+            return jsonify({'error': 'Resume and Job Description required'}), 400
+        
+        ats_result = get_ats_score(resume_text, job_description)
+        return jsonify({'success': True, 'result': ats_result})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/design-feedback', methods=['POST'])
+def design_feedback():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+
+        if not resume_text:
+            return jsonify({'error': 'Resume text required'}), 400
+        
+        feedback = analyze_design_feedback(resume_text)
+        return jsonify({'success': True, 'feedback': feedback})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/skill-tracker', methods=['POST'])
+def update_skill_tracker():
+    try:
+        data = request.json
+        skill_name = data.get('skill_name', '')
+        proficiency = data.get('proficiency', 'beginner')
+        score = data.get('score', 0)
+
+        skill = SkillTracker(
+            user_id=1,
+            skill_name=skill_name,
+            proficiency_level=proficiency,
+            score=score
+        )
+        db.session.add(skill)
+        db.session.commit()
+
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/skill-tracker', methods=['GET'])
+def get_skill_tracker():
+    try:
+        skills = SkillTracker.query.filter_by(user_id=1).all()
+        return jsonify({'skills': [{'skill': s.skill_name, 'level': s.proficiency_level, 'score': s.score, 'date': s.tracked_date.isoformat()} for s in skills]})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# API Routes - Analytics
+@app.route('/api/analytics', methods=['GET'])
+def get_analytics():
+    analyses = Analysis.query.all()
+    total = len(analyses)
+    avg_score = sum(a.overall_score for a in analyses) / total if total > 0 else 0
+    
+    return jsonify({
+        'total_analyses': total,
+        'average_score': round(avg_score, 2),
+        'recent_analyses': [{'score': a.overall_score, 'date': a.created_at.isoformat()} for a in analyses[-5:]]
+    })
+
+@app.route('/api/admin/analytics', methods=['GET'])
+def admin_analytics():
+    total_analyses = Analysis.query.count()
+    total_resumes = Resume.query.count()
+    avg_score = db.session.query(db.func.avg(Analysis.overall_score)).scalar() or 0
+    
+    return jsonify({
+        'total_analyses': total_analyses,
+        'total_resumes': total_resumes,
+        'average_score': round(float(avg_score), 2)
+    })
+
+# New Feature API Routes
+
+# Resume Version Control
+@app.route('/api/resume-versions/<int:resume_id>', methods=['GET'])
+def get_resume_versions(resume_id):
+    try:
+        resume = Resume.query.get_or_404(resume_id)
+        if resume.user_id != 1:
+            return jsonify({'error': 'Unauthorized'}), 403
+        
+        # Get all versions
+        versions = Resume.query.filter(
+            (Resume.id == resume_id) | (Resume.parent_resume_id == resume_id)
+        ).order_by(Resume.created_at.desc()).all()
+        
+        return jsonify({
+            'versions': [{
+                'id': v.id,
+                'version': v.version,
+                'version_name': v.version_name or f"Version {v.version}",
+                'filename': v.filename,
+                'created_at': v.created_at.isoformat()
+            } for v in versions]
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/resume-versions', methods=['POST'])
+def create_resume_version():
+    try:
+        data = request.json
+        parent_id = data.get('parent_resume_id')
+        version_name = data.get('version_name', '')
+        text_content = data.get('text_content', '')
+        
+        parent = Resume.query.get(parent_id)
+        if not parent or parent.user_id != 1:
+            return jsonify({'error': 'Invalid parent resume'}), 400
+        
+        # Get next version number
+        max_version = db.session.query(db.func.max(Resume.version)).filter(
+            (Resume.parent_resume_id == parent_id) | (Resume.id == parent_id)
+        ).scalar() or parent.version
+        
+        new_resume = Resume(
+            user_id=1,
+            filename=f"{parent.filename.rsplit('.', 1)[0]}_v{max_version + 1}.txt",
+            text_content=text_content,
+            version=max_version + 1,
+            version_name=version_name,
+            parent_resume_id=parent_id
+        )
+        db.session.add(new_resume)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'resume_id': new_resume.id,
+            'version': new_resume.version
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ATS Keyword Optimizer
+@app.route('/api/keyword-optimizer', methods=['POST'])
+def keyword_optimizer():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        job_description = data.get('job_description', '')
+        
+        if not resume_text or not job_description:
+            return jsonify({'error': 'Resume and job description required'}), 400
+        
+        keywords = extract_keywords_from_job(job_description)
+        optimization = optimize_resume_keywords(resume_text, job_description)
+        
+        return jsonify({
+            'success': True,
+            'keywords': keywords,
+            'optimization': optimization
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# LinkedIn Profile Analyzer
+@app.route('/api/linkedin-analyzer', methods=['POST'])
+def linkedin_analyzer():
+    try:
+        data = request.json
+        linkedin_data = data.get('linkedin_data', {})
+        resume_text = data.get('resume_text', '')
+        
+        if not linkedin_data or not resume_text:
+            return jsonify({'error': 'LinkedIn data and resume required'}), 400
+        
+        # Save LinkedIn profile
+        linkedin_profile = LinkedInProfile(
+            user_id=1,
+            profile_data=linkedin_data,
+            headline=linkedin_data.get('headline', ''),
+            summary=linkedin_data.get('summary', '')
+        )
+        db.session.add(linkedin_profile)
+        db.session.commit()
+        
+        analysis = analyze_linkedin_profile(linkedin_data, resume_text)
+        
+        return jsonify({
+            'success': True,
+            'analysis': analysis,
+            'profile_id': linkedin_profile.id
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# Salary Insights
+@app.route('/api/salary-insights', methods=['POST'])
+def salary_insights():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        job_title = data.get('job_title', '')
+        location = data.get('location', 'USA')
+        experience_level = data.get('experience_level', '')
+        industry = data.get('industry', '')
+        company_size = data.get('company_size', '')
+        current_salary = data.get('current_salary', '')
+        
+        if not resume_text or not job_title:
+            return jsonify({'error': 'Resume and job title required'}), 400
+        
+        # Validate inputs
+        if len(resume_text) < 50:
+            return jsonify({'error': 'Resume text too short for meaningful analysis'}), 400
+        
+        salary_data = predict_salary_range(
+            resume_text, job_title, location, 
+            experience_level, industry, company_size, current_salary
+        )
+        
+        return jsonify({
+            'success': True,
+            'salary_data': salary_data,
+            'analysis_metadata': {
+                'job_title': job_title,
+                'location': location,
+                'experience_level': experience_level,
+                'industry': industry,
+                'company_size': company_size,
+                'timestamp': datetime.now().isoformat()
+            }
+        })
+    except Exception as e:
+        app.logger.error(f"Salary insights error: {str(e)}")
+        return jsonify({'error': 'Internal server error during salary analysis'}), 500
+
+# Career Roadmap Generator
+@app.route('/api/career-roadmap', methods=['POST'])
+def career_roadmap_api():
+    try:
+        data = request.json
+        current_role = data.get('current_role', '')
+        target_role = data.get('target_role', '')
+        timeline = data.get('timeline', '1 year')
+        skills = data.get('skills', '')
+
+        if not current_role or not target_role:
+            return jsonify({'error': 'Current and Target roles are required'}), 400
+        
+        roadmap_data = generate_career_roadmap(current_role, target_role, timeline, skills)
+        
+        if not roadmap_data:
+            return jsonify({'error': 'Failed to generate roadmap. Please try again.'}), 500
+
+        return jsonify({'success': True, 'roadmap': roadmap_data})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# Interview Prep Dashboard
+@app.route('/api/interview-prep', methods=['POST'])
+def interview_prep():
+    try:
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        job_description = data.get('job_description', '')
+        company_name = data.get('company_name', '')
+        
+        if not resume_text or not job_description:
+            return jsonify({'error': 'Resume and job description required'}), 400
+        
+        prep_data = generate_interview_prep(resume_text, job_description, company_name)
+        
+        return jsonify({
+            'success': True,
+            'prep_data': prep_data
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# Job Application Tracker
+@app.route('/api/applications', methods=['GET'])
+def get_applications():
+    try:
+        applications = JobApplication.query.filter_by(user_id=1).order_by(JobApplication.applied_date.desc()).all()
+        
+        return jsonify({
+            'applications': [{
+                'id': app.id,
+                'company': app.company,
+                'job_title': app.job_title,
+                'job_url': app.job_url,
+                'status': app.status,
+                'applied_date': app.applied_date.isoformat(),
+                'follow_up_date': app.follow_up_date.isoformat() if app.follow_up_date else None,
+                'notes': app.notes
+            } for app in applications]
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/applications', methods=['POST'])
+def create_application():
+    try:
+        data = request.json
+        
+        application = JobApplication(
+            user_id=1,
+            company=data.get('company', ''),
+            job_title=data.get('job_title', ''),
+            job_url=data.get('job_url', ''),
+            status=data.get('status', 'Applied'),
+            notes=data.get('notes', ''),
+            resume_id=data.get('resume_id')
+        )
+        
+        if data.get('follow_up_date'):
+            application.follow_up_date = datetime.fromisoformat(data['follow_up_date'])
+        
+        db.session.add(application)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'application_id': application.id
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/applications/<int:app_id>', methods=['PUT'])
+def update_application(app_id):
+    try:
+        application = JobApplication.query.get_or_404(app_id)
+        
+        if application.user_id != 1:
+            return jsonify({'error': 'Unauthorized'}), 403
+        
+        data = request.json
+        
+        if 'company' in data:
+            application.company = data['company']
+        if 'job_title' in data:
+            application.job_title = data['job_title']
+        if 'status' in data:
+            application.status = data['status']
+        if 'notes' in data:
+            application.notes = data['notes']
+        if 'follow_up_date' in data:
+            application.follow_up_date = datetime.fromisoformat(data['follow_up_date']) if data['follow_up_date'] else None
+        
+        db.session.commit()
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/applications/<int:app_id>', methods=['DELETE'])
+def delete_application(app_id):
+    try:
+        application = JobApplication.query.get_or_404(app_id)
+        
+        if application.user_id != 1:
+            return jsonify({'error': 'Unauthorized'}), 403
+        
+        db.session.delete(application)
+        db.session.commit()
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# Contact Form API
+@app.route('/api/contact', methods=['POST'])
+def contact_form():
+    """Handle contact form submissions and send email notification"""
+    try:
+        data = request.json
+        
+        # Validation
+        required_fields = ['fullName', 'email', 'subject', 'category', 'message']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({'error': f'Missing required field: {field}'}), 400
+        
+        # Email validation (basic)
+        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        if not re.match(email_pattern, data['email']):
+            return jsonify({'error': 'Invalid email address'}), 400
+        
+        # Store in database
+        contact_message = ContactMessage(
+            name=data['fullName'],
+            email=data['email'],
+            subject=data['subject'],
+            category=data['category'],
+            message=data['message'],
+            ip_address=request.remote_addr
+        )
+        
+        db.session.add(contact_message)
+        db.session.commit()
+        
+        # Prepare data for email
+        contact_data = {
+            'name': data['fullName'],
+            'email': data['email'],
+            'subject': data['subject'],
+            'category': data['category'],
+            'message': data['message'],
+            'timestamp': contact_message.created_at,
+            'ip_address': request.remote_addr
+        }
+        
+        # Send email notification
+        try:
+            send_contact_email(contact_data)
+        except Exception as email_error:
+            print(f"Email sending failed: {email_error}")
+            # Continue even if email fails - we still want to store the message
+        
+        return jsonify({
+            'success': True,
+            'message': 'Your message has been sent successfully! We will get back to you soon.'
+        })
+        
+    except Exception as e:
+        print(f"Contact form error: {e}")
+        return jsonify({'error': 'An error occurred while processing your message'}), 500
+
+def send_contact_email(contact_data):
+    """Send email notification for contact form submissions"""
+    import smtplib
+    from email.mime.text import MIMEText
+    from email.mime.multipart import MIMEMultipart
+    
+    try:
+        # Email configuration (you'll need to set these up)
+        smtp_server = "smtp.gmail.com"
+        smtp_port = 587
+        sender_email = "ankit9905163014@gmail.com"  # Your email
+        sender_password = os.getenv('EMAIL_PASSWORD', '')  # Set this in your environment
+        
+        if not sender_password:
+            print("Email password not configured")
+            return
+        
+        # Create message
+        msg = MIMEMultipart()
+        msg['From'] = sender_email
+        msg['To'] = sender_email  # Send to yourself
+        msg['Subject'] = f"New Contact Form: {contact_data['subject']}"
+        
+        # Email body
+        body = f"""
+        New contact form submission from ResumeInsight:
+        
+        Name: {contact_data['name']}
+        Email: {contact_data['email']}
+        Category: {contact_data['category']}
+        Subject: {contact_data['subject']}
+        
+        Message:
+        {contact_data['message']}
+        
+        Submitted at: {contact_data['timestamp']}
+        IP Address: {contact_data['ip_address']}
+        
+        ---
+        ResumeInsight Contact Form
+        """
+        
+        msg.attach(MIMEText(body, 'plain'))
+        
+        # Send email
+        server = smtplib.SMTP(smtp_server, smtp_port)
+        server.starttls()
+        server.login(sender_email, sender_password)
+        server.send_message(msg)
+        server.quit()
+        
+        print("Contact email sent successfully")
+        
+    except Exception as e:
+        print(f"Failed to send contact email: {e}")
+        raise
+
+# Admin Contact Messages API
+@app.route('/api/admin/contact-messages', methods=['GET'])
+def get_contact_messages():
+    """Get all contact messages for admin"""
+    try:
+        messages = ContactMessage.query.order_by(ContactMessage.created_at.desc()).all()
+        
+        return jsonify({
+            'messages': [{
+                'id': msg.id,
+                'name': msg.name,
+                'email': msg.email,
+                'subject': msg.subject,
+                'category': msg.category,
+                'message': msg.message,
+                'created_at': msg.created_at.isoformat(),
+                'is_read': msg.is_read,
+                'replied_at': msg.replied_at.isoformat() if msg.replied_at else None
+            } for msg in messages]
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/contact-messages/<int:message_id>/read', methods=['PUT'])
+def mark_message_read(message_id):
+    """Mark a contact message as read"""
+    try:
+        message = ContactMessage.query.get_or_404(message_id)
+        message.is_read = True
+        db.session.commit()
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# Resume Templates
+@app.route('/api/templates', methods=['GET'])
+def get_templates():
+    try:
+        templates = ResumeTemplate.query.all()
+        
+        return jsonify({
+            'templates': [{
+                'id': t.id,
+                'name': t.name,
+                'industry': t.industry,
+                'description': t.description
+            } for t in templates]
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/templates/<int:template_id>/apply', methods=['POST'])
+def apply_template(template_id):
+    try:
+        template = ResumeTemplate.query.get_or_404(template_id)
+        data = request.json
+        resume_text = data.get('resume_text', '')
+        
+        # Use AI to apply template style to resume
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = f"""Reformat this resume using {template.name} style for {template.industry} industry. Maintain all content but improve structure and presentation:
+
+ORIGINAL RESUME:
+{resume_text[:2000]}
+
+TEMPLATE STYLE: {template.description}
+
+Return the reformatted resume as plain text."""
+        
+        response = model.generate_content(prompt)
+        formatted_resume = response.text
+        
+        return jsonify({
+            'success': True,
+            'formatted_resume': formatted_resume
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# Report Generation Routes
+@app.route('/api/generate-report', methods=['POST'])
+def generate_report():
+    try:
+        data = request.json
+        analysis = data.get('analysis', {})
+        resume_filename = data.get('resume_filename', 'resume')
+        format_type = data.get('format', 'pdf')
+        
+        if format_type == 'pdf':
+            return generate_pdf_report(analysis, resume_filename)
+        elif format_type == 'docx':
+            return generate_docx_report(analysis, resume_filename)
+        elif format_type == 'excel':
+            return generate_excel_report(analysis, resume_filename)
+        else:
+            return jsonify({'error': 'Invalid format type'}), 400
+            
+    except Exception as e:
+        print(f"Report generation error: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+def generate_pdf_report(analysis, filename):
+    """Generate PROFESSIONAL & ATTRACTIVE PDF report"""
+    try:
+        buffer = io.BytesIO()
+        
+        # Header/Footer function
+        def add_page_decorations(canvas_obj, doc_obj):
+            """Add header and footer to each page"""
+            canvas_obj.saveState()
+            
+            # Header - Gradient-like effect with colored bar
+            canvas_obj.setFillColorRGB(0.05, 0.15, 0.35)  # Dark blue
+            canvas_obj.rect(0, letter[1] - 70, letter[0], 70, fill=1, stroke=0)
+            
+            canvas_obj.setFillColorRGB(0.1, 0.4, 0.8)  # Bright blue
+            canvas_obj.rect(0, letter[1] - 75, letter[0], 5, fill=1, stroke=0)
+            
+            # Header text
+            canvas_obj.setFillColorRGB(1, 1, 1)
+            canvas_obj.setFont("Helvetica-Bold", 20)
+            canvas_obj.drawString(40, letter[1] - 45, "RESUMEINSIGHT")
+            canvas_obj.setFont("Helvetica", 10)
+            canvas_obj.drawString(40, letter[1] - 60, "Professional Resume Analysis Report")
+            
+            # Footer
+            canvas_obj.setFillColorRGB(0.4, 0.4, 0.4)
+            canvas_obj.setFont("Helvetica", 8)
+            footer_text = f"Generated on {datetime.now().strftime('%B %d, %Y at %I:%M %p')}"
+            canvas_obj.drawCentredString(letter[0]/2, 30, footer_text)
+            canvas_obj.drawCentredString(letter[0]/2, 18, "© 2025 ResumeInsight - Powered by AI")
+            
+            # Page number
+            canvas_obj.setFont("Helvetica-Bold", 9)
+            canvas_obj.drawRightString(letter[0] - 40, 30, f"Page {canvas_obj.getPageNumber()}")
+            
+            canvas_obj.restoreState()
+        
+        doc = SimpleDocTemplate(
+            buffer, 
+            pagesize=letter, 
+            topMargin=85,
+            bottomMargin=50,
+            leftMargin=40,
+            rightMargin=40
+        )
+        
+        styles = getSampleStyleSheet()
+        story = []
+        
+        # PROFESSIONAL CUSTOM STYLES - OPTIMIZED SPACING
+        title_style = ParagraphStyle(
+            'CustomTitle',
+            parent=styles['Heading1'],
+            fontSize=28,
+            textColor=colors.HexColor('#1E3A8A'),
+            spaceAfter=12,
+            spaceBefore=5,
+            alignment=TA_CENTER,
+            fontName='Helvetica-Bold',
+            leading=32
+        )
+        
+        subtitle_style = ParagraphStyle(
+            'SubTitle',
+            parent=styles['Normal'],
+            fontSize=12,
+            textColor=colors.HexColor('#64748B'),
+            spaceAfter=15,
+            alignment=TA_CENTER,
+            fontName='Helvetica-Oblique'
+        )
+        
+        section_heading_style = ParagraphStyle(
+            'SectionHeading',
+            parent=styles['Heading2'],
+            fontSize=16,
+            textColor=colors.HexColor('#FFFFFF'),
+            spaceAfter=8,
+            spaceBefore=12,
+            fontName='Helvetica-Bold',
+            backColor=colors.HexColor('#2563EB'),
+            borderPadding=(8, 8, 8, 8),
+            leftIndent=10
+        )
+        
+        subsection_heading_style = ParagraphStyle(
+            'SubSectionHeading',
+            parent=styles['Heading3'],
+            fontSize=13,
+            textColor=colors.HexColor('#1E40AF'),
+            spaceAfter=6,
+            spaceBefore=8,
+            fontName='Helvetica-Bold',
+            borderWidth=0,
+            borderColor=colors.HexColor('#3B82F6'),
+            borderPadding=(0, 0, 2, 0),
+            leftIndent=5
+        )
+        
+        body_style = ParagraphStyle(
+            'CustomBody',
+            parent=styles['Normal'],
+            fontSize=10,
+            leading=14,
+            spaceAfter=6,
+            textColor=colors.HexColor('#1F2937'),
+            alignment=TA_JUSTIFY
+        )
+        
+        bullet_style = ParagraphStyle(
+            'BulletStyle',
+            parent=styles['Normal'],
+            fontSize=10,
+            leading=13,
+            spaceAfter=4,
+            leftIndent=15,
+            textColor=colors.HexColor('#374151'),
+            bulletIndent=8
+        )
+        
+        # TITLE PAGE - COMPACT
+        story.append(Spacer(1, 0.1*inch))
+        story.append(Paragraph("📊 RESUME ANALYSIS REPORT", title_style))
+        story.append(Paragraph(f"Comprehensive Evaluation for {filename}", subtitle_style))
+        story.append(Spacer(1, 0.1*inch))
+        
+        # SCORE CARDS - Enhanced Design
+        scores_data = [
+            ['', 'PERFORMANCE METRICS', 'SCORE', 'RATING'],
+            ['🎯', 'Overall Match Score', f"{analysis.get('overall_score', 0)}%", get_rating(analysis.get('overall_score', 0))],
+            ['🔧', 'Skill Compatibility', f"{analysis.get('skill_match', 0)}%", get_rating(analysis.get('skill_match', 0))],
+            ['💼', 'Experience Alignment', f"{analysis.get('experience_fit', 0)}%", get_rating(analysis.get('experience_fit', 0))],
+            ['🤖', 'ATS Optimization', f"{analysis.get('ats_score', 0)}%", get_rating(analysis.get('ats_score', 0))]
+        ]
+        
+        score_table = Table(scores_data, colWidths=[0.5*inch, 3*inch, 1.2*inch, 1.3*inch])
+        score_table.setStyle(TableStyle([
+            # Header row
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1E3A8A')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 13),
+            ('TOPPADDING', (0, 0), (-1, 0), 15),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 15),
+            
+            # Data rows - alternating colors
+            ('BACKGROUND', (0, 1), (-1, 1), colors.HexColor('#DBEAFE')),
+            ('BACKGROUND', (0, 2), (-1, 2), colors.HexColor('#EFF6FF')),
+            ('BACKGROUND', (0, 3), (-1, 3), colors.HexColor('#DBEAFE')),
+            ('BACKGROUND', (0, 4), (-1, 4), colors.HexColor('#EFF6FF')),
+            
+            # Alignment
+            ('ALIGN', (0, 1), (0, -1), 'CENTER'),
+            ('ALIGN', (1, 1), (1, -1), 'LEFT'),
+            ('ALIGN', (2, 1), (2, -1), 'CENTER'),
+            ('ALIGN', (3, 1), (3, -1), 'CENTER'),
+            
+            # Fonts
+            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+            ('FONTNAME', (1, 1), (1, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (2, 1), (2, -1), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 1), (-1, -1), 11),
+            ('FONTSIZE', (2, 1), (2, -1), 13),
+            
+            # Padding
+            ('TOPPADDING', (0, 1), (-1, -1), 12),
+            ('BOTTOMPADDING', (0, 1), (-1, -1), 12),
+            ('LEFTPADDING', (0, 0), (-1, -1), 10),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+            
+            # Grid
+            ('GRID', (0, 0), (-1, -1), 1.5, colors.HexColor('#93C5FD')),
+            ('BOX', (0, 0), (-1, -1), 2, colors.HexColor('#2563EB')),
+            
+            # Text colors
+            ('TEXTCOLOR', (2, 1), (2, -1), colors.HexColor('#1E40AF')),
+            ('TEXTCOLOR', (3, 1), (3, -1), colors.HexColor('#059669'))
+        ]))
+        story.append(score_table)
+        story.append(Spacer(1, 0.12*inch))
+        
+        # EXECUTIVE SUMMARY
+        story.append(Paragraph("📋 EXECUTIVE SUMMARY", section_heading_style))
+        story.append(Spacer(1, 0.05*inch))
+        
+        summary_box = Table([[Paragraph(analysis.get('summary', 'No summary available'), body_style)]], colWidths=[7*inch])
+        summary_box.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#F0F9FF')),
+            ('BOX', (0, 0), (-1, -1), 2, colors.HexColor('#3B82F6')),
+            ('TOPPADDING', (0, 0), (-1, -1), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+            ('LEFTPADDING', (0, 0), (-1, -1), 12),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+        ]))
+        story.append(summary_box)
+        story.append(Spacer(1, 0.12*inch))
+        
+        # KEY STRENGTHS
+        story.append(Paragraph("✅ KEY STRENGTHS", section_heading_style))
+        story.append(Spacer(1, 0.05*inch))
+        strengths_list = []
+        for i, strength in enumerate(analysis.get('strengths', [])[:8], 1):
+            strengths_list.append([
+                Paragraph(f"<b>{i}.</b>", bullet_style),
+                Paragraph(f"<b>•</b> {strength}", bullet_style)
+            ])
+        
+        if strengths_list:
+            strengths_table = Table(strengths_list, colWidths=[0.25*inch, 6.75*inch])
+            strengths_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#ECFDF5')),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('TOPPADDING', (0, 0), (-1, -1), 5),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+                ('LEFTPADDING', (0, 0), (-1, -1), 8),
+                ('BOX', (0, 0), (-1, -1), 1.5, colors.HexColor('#10B981')),
+            ]))
+            story.append(strengths_table)
+        story.append(Spacer(1, 0.12*inch))
+        
+        # AREAS FOR IMPROVEMENT
+        story.append(Paragraph("⚠️ AREAS FOR IMPROVEMENT", section_heading_style))
+        story.append(Spacer(1, 0.05*inch))
+        gaps_list = []
+        for i, gap in enumerate(analysis.get('gaps', [])[:8], 1):
+            gaps_list.append([
+                Paragraph(f"<b>{i}.</b>", bullet_style),
+                Paragraph(f"<b>•</b> {gap}", bullet_style)
+            ])
+        
+        if gaps_list:
+            gaps_table = Table(gaps_list, colWidths=[0.25*inch, 6.75*inch])
+            gaps_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#FEF3C7')),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('TOPPADDING', (0, 0), (-1, -1), 5),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+                ('LEFTPADDING', (0, 0), (-1, -1), 8),
+                ('BOX', (0, 0), (-1, -1), 1.5, colors.HexColor('#F59E0B')),
+            ]))
+            story.append(gaps_table)
+        story.append(Spacer(1, 0.12*inch))
+        
+        # AI RECOMMENDATIONS
+        story.append(Paragraph("💡 AI-POWERED RECOMMENDATIONS", section_heading_style))
+        story.append(Spacer(1, 0.05*inch))
+        suggestions_list = []
+        for i, suggestion in enumerate(analysis.get('suggestions', [])[:10], 1):
+            suggestions_list.append([
+                Paragraph(f"<b>{i}.</b>", bullet_style),
+                Paragraph(f"<b>➜</b> {suggestion}", bullet_style)
+            ])
+        
+        if suggestions_list:
+            suggestions_table = Table(suggestions_list, colWidths=[0.25*inch, 6.75*inch])
+            suggestions_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#EFF6FF')),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('TOPPADDING', (0, 0), (-1, -1), 5),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+                ('LEFTPADDING', (0, 0), (-1, -1), 8),
+                ('BOX', (0, 0), (-1, -1), 1.5, colors.HexColor('#3B82F6')),
+            ]))
+            story.append(suggestions_table)
+        
+        story.append(Spacer(1, 0.15*inch))
+        
+        # SKILLS ANALYSIS
+        story.append(Paragraph("🎯 DETAILED SKILLS ANALYSIS", section_heading_style))
+        story.append(Spacer(1, 0.08*inch))
+        
+        # Matched Skills
+        matched_skills = analysis.get('matched_skills', [])
+        if matched_skills:
+            story.append(Paragraph(f"✓ MATCHED SKILLS ({len(matched_skills)} Found)", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            
+            # Create skill badges - 4 per row for better space usage
+            skill_rows = []
+            current_row = []
+            for skill in matched_skills:
+                current_row.append(Paragraph(
+                    f'<para align="center" backColor="#DBEAFE" borderColor="#3B82F6" borderWidth="1" borderPadding="4"><b>{skill}</b></para>',
+                    body_style
+                ))
+                if len(current_row) == 4:
+                    skill_rows.append(current_row)
+                    current_row = []
+            if current_row:
+                while len(current_row) < 4:
+                    current_row.append(Paragraph("", body_style))
+                skill_rows.append(current_row)
+            
+            if skill_rows:
+                skills_table = Table(skill_rows, colWidths=[1.75*inch, 1.75*inch, 1.75*inch, 1.75*inch])
+                skills_table.setStyle(TableStyle([
+                    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                    ('TOPPADDING', (0, 0), (-1, -1), 3),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+                ]))
+                story.append(skills_table)
+            story.append(Spacer(1, 0.08*inch))
+        
+        # Missing Skills
+        missing_skills = analysis.get('missing_skills', [])
+        if missing_skills:
+            story.append(Paragraph(f"✗ SKILLS TO ACQUIRE ({len(missing_skills)} Identified)", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            
+            # Create skill badges - 4 per row for better space usage
+            skill_rows = []
+            current_row = []
+            for skill in missing_skills:
+                current_row.append(Paragraph(
+                    f'<para align="center" backColor="#FEE2E2" borderColor="#DC2626" borderWidth="1" borderPadding="4"><b>{skill}</b></para>',
+                    body_style
+                ))
+                if len(current_row) == 4:
+                    skill_rows.append(current_row)
+                    current_row = []
+            if current_row:
+                while len(current_row) < 4:
+                    current_row.append(Paragraph("", body_style))
+                skill_rows.append(current_row)
+            
+            if skill_rows:
+                skills_table = Table(skill_rows, colWidths=[1.75*inch, 1.75*inch, 1.75*inch, 1.75*inch])
+                skills_table.setStyle(TableStyle([
+                    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                    ('TOPPADDING', (0, 0), (-1, -1), 3),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+                ]))
+                story.append(skills_table)
+        
+        story.append(Spacer(1, 0.15*inch))
+        
+        # ADDITIONAL ANALYSIS SECTIONS
+        story.append(Paragraph("📊 ADDITIONAL INSIGHTS", section_heading_style))
+        story.append(Spacer(1, 0.08*inch))
+        
+        # Keywords Found
+        # Keywords Found
+        keywords = analysis.get('keywords', [])
+        if keywords:
+            story.append(Paragraph("🔑 Important Keywords", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            keywords_text = ", ".join(keywords[:15])  # First 15 keywords
+            keywords_para = Paragraph(f'<para backColor="#FEF3C7" borderColor="#F59E0B" borderWidth="1" borderPadding="6">{keywords_text}</para>', body_style)
+            story.append(keywords_para)
+            story.append(Spacer(1, 0.08*inch))
+        
+        # Certifications Found
+        certifications = analysis.get('certifications_found', [])
+        if certifications:
+            story.append(Paragraph("🎓 Certifications", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            for cert in certifications:
+                story.append(Paragraph(f"<b>✓</b> {cert}", bullet_style))
+            story.append(Spacer(1, 0.08*inch))
+        
+        # ATS Readability
+        ats_readability = analysis.get('ats_readability', '')
+        if ats_readability:
+            story.append(Paragraph("🤖 ATS Assessment", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            ats_box = Table([[Paragraph(ats_readability, body_style)]], colWidths=[7*inch])
+            ats_box.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#ECFDF5')),
+                ('BOX', (0, 0), (-1, -1), 1.5, colors.HexColor('#10B981')),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+                ('LEFTPADDING', (0, 0), (-1, -1), 8),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+            ]))
+            story.append(ats_box)
+            story.append(Spacer(1, 0.08*inch))
+        # Cover Letter Summary
+        cover_letter = analysis.get('cover_letter_summary', '')
+        if cover_letter:
+            story.append(Paragraph("✉️ Cover Letter Strategy", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            cl_box = Table([[Paragraph(cover_letter, body_style)]], colWidths=[7*inch])
+            cl_box.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#EFF6FF')),
+                ('BOX', (0, 0), (-1, -1), 1.5, colors.HexColor('#3B82F6')),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+                ('LEFTPADDING', (0, 0), (-1, -1), 8),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+            ]))
+            story.append(cl_box)
+        
+        story.append(Spacer(1, 0.15*inch))
+        
+        # CAREER PATH ANALYSIS
+        story.append(Paragraph("🎯 CAREER PATH ANALYSIS", section_heading_style))
+        story.append(Spacer(1, 0.08*inch))
+        
+        # Experience Level Assessment
+        overall_score = analysis.get('overall_score', 0)
+        if overall_score >= 85:
+            exp_level = "Senior Level"
+            exp_desc = "Extensive experience demonstrated with advanced skills"
+        elif overall_score >= 70:
+            exp_level = "Mid-Level Professional"
+            exp_desc = "Solid professional experience with proven capabilities"
+        elif overall_score >= 50:
+            exp_level = "Junior+ Professional"
+            exp_desc = "Growing professional experience with foundational skills"
+        else:
+            exp_level = "Entry-Level"
+            exp_desc = "Beginning professional journey with basic skills"
+        
+        career_data = [
+            ['Assessment Category', 'Result', 'Description'],
+            ['Experience Level', exp_level, exp_desc],
+            ['Job Match', f"{analysis.get('skill_match', 0)}% Compatible", 'Based on skills alignment'],
+            ['Career Stage', 'Mid-Career' if overall_score >= 60 else 'Early Career', 'Current professional stage']
+        ]
+        
+        career_table = Table(career_data, colWidths=[1.8*inch, 2*inch, 3.2*inch])
+        career_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#4F46E5')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 6),
+            ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#F5F3FF')),
+            ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#A78BFA')),
+            ('TOPPADDING', (0, 1), (-1, -1), 6),
+            ('BOTTOMPADDING', (0, 1), (-1, -1), 6),
+            ('LEFTPADDING', (0, 0), (-1, -1), 8),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+        ]))
+        story.append(career_table)
+        story.append(Spacer(1, 0.08*inch))
+        
+        # Career Progression Recommendations
+        story.append(Paragraph("📈 Career Progression", subsection_heading_style))
+        story.append(Spacer(1, 0.05*inch))
+        
+        career_progressions = []
+        matched_count = len(analysis.get('matched_skills', []))
+        if matched_count >= 10:
+            career_progressions.append("Consider senior-level positions or team lead roles")
+            career_progressions.append("Explore specialization in your domain")
+            career_progressions.append("Look into mentorship or consulting opportunities")
+        elif matched_count >= 5:
+            career_progressions.append("Focus on building expertise in core technologies")
+            career_progressions.append("Take on more complex projects to gain experience")
+            career_progressions.append("Consider certifications to validate your skills")
+        else:
+            career_progressions.append("Build foundational skills through courses and projects")
+            career_progressions.append("Seek entry-level or junior positions to gain experience")
+            career_progressions.append("Focus on completing practical projects for portfolio")
+        
+        for i, prog in enumerate(career_progressions, 1):
+            story.append(Paragraph(f"<b>{i}.</b> {prog}", bullet_style))
+        
+        story.append(Spacer(1, 0.12*inch))
+        
+        # LEARNING PATH & SKILL DEVELOPMENT
+        story.append(Paragraph("📚 LEARNING PATH & SKILL DEVELOPMENT", section_heading_style))
+        story.append(Spacer(1, 0.08*inch))
+        
+        missing_skills = analysis.get('missing_skills', [])
+        if missing_skills:
+            story.append(Paragraph("🎓 Priority Learning Plan", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            
+            learning_data = [['Priority', 'Skill', 'Estimated Time', 'Importance']]
+            priorities = ['Critical', 'High', 'High', 'Medium', 'Medium']
+            times = ['2-4 weeks', '1-2 months', '3-6 weeks', '1-3 months', '2-3 weeks']
+            
+            for i, skill in enumerate(missing_skills[:5]):
+                learning_data.append([
+                    priorities[i] if i < len(priorities) else 'Medium',
+                    skill,
+                    times[i] if i < len(times) else '1-2 months',
+                    '⭐⭐⭐' if i < 2 else '⭐⭐'
+                ])
+            
+            learning_table = Table(learning_data, colWidths=[1*inch, 2.8*inch, 1.8*inch, 1.4*inch])
+            learning_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#059669')),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTSIZE', (0, 0), (-1, 0), 10),
+                ('BOTTOMPADDING', (0, 0), (-1, 0), 8),
+                ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#ECFDF5')),
+                ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#34D399')),
+                ('TOPPADDING', (0, 1), (-1, -1), 6),
+                ('BOTTOMPADDING', (0, 1), (-1, -1), 6),
+            ]))
+            story.append(learning_table)
+            story.append(Spacer(1, 0.08*inch))
+            
+            # Recommended Learning Resources
+            story.append(Paragraph("📖 Resources", subsection_heading_style))
+            story.append(Spacer(1, 0.05*inch))
+            
+            resources = [
+                "• Online courses: Coursera, Udemy, LinkedIn Learning",
+                "• Hands-on practice: LeetCode, HackerRank, GitHub projects",
+                "• Documentation: Official docs, MDN, Stack Overflow",
+                "• Community: Tech forums, Discord servers, meetup groups",
+                "• Certifications: Consider industry-recognized certifications"
+            ]
+            
+            for resource in resources:
+                story.append(Paragraph(resource, bullet_style))
+        
+        story.append(Spacer(1, 0.12*inch))
+        
+        # INTERVIEW PREPARATION GUIDE
+        story.append(Paragraph("🎤 INTERVIEW PREPARATION GUIDE", section_heading_style))
+        story.append(Spacer(1, 0.08*inch))
+        
+        # Generate Interview Questions based on analysis
+        story.append(Paragraph("💬 Potential Interview Questions", subsection_heading_style))
+        story.append(Spacer(1, 0.05*inch))
+        
+        questions = []
+        matched_skills = analysis.get('matched_skills', [])
+        
+        # Technical questions based on matched skills
+        if matched_skills:
+            top_skills = matched_skills[:3]
+            for skill in top_skills:
+                questions.append(f"Can you describe your experience working with {skill}?")
+                questions.append(f"Tell me about a challenging project where you used {skill}.")
+        
+        # Behavioral questions
+        questions.extend([
+            "Tell me about a time when you faced a difficult challenge at work and how you overcame it.",
+            "Describe a situation where you had to work with a difficult team member.",
+            "Give an example of a goal you set and how you achieved it.",
+            "How do you prioritize tasks when managing multiple projects?",
+            "Tell me about a time when you had to learn a new technology quickly."
+        ])
+        
+        for i, question in enumerate(questions[:10], 1):
+            q_box = Table([[Paragraph(f"<b>Q{i}:</b> {question}", body_style)]], colWidths=[7*inch])
+            q_box.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#FEF3C7')),
+                ('BOX', (0, 0), (-1, -1), 1.5, colors.HexColor('#F59E0B')),
+                ('TOPPADDING', (0, 0), (-1, -1), 5),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+                ('LEFTPADDING', (0, 0), (-1, -1), 8),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+            ]))
+            story.append(q_box)
+            story.append(Spacer(1, 0.05*inch))
+        
+        story.append(Spacer(1, 0.1*inch))
+        
+        # STAR Method Tips
+        story.append(Paragraph("⭐ STAR Method Framework", subsection_heading_style))
+        story.append(Spacer(1, 0.05*inch))
+        
+        star_text = """<b>S</b>ituation: Describe the context and background<br/>
+<b>T</b>ask: Explain the challenge or responsibility<br/>
+<b>A</b>ction: Detail the specific steps you took<br/>
+<b>R</b>esult: Share the outcomes and what you learned<br/><br/>
+<i>Use this framework to structure your responses to behavioral questions for clear and compelling answers.</i>"""
+        
+        star_box = Table([[Paragraph(star_text, body_style)]], colWidths=[7*inch])
+        star_box.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#DBEAFE')),
+            ('BOX', (0, 0), (-1, -1), 2, colors.HexColor('#3B82F6')),
+            ('TOPPADDING', (0, 0), (-1, -1), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+            ('LEFTPADDING', (0, 0), (-1, -1), 12),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+        ]))
+        story.append(star_box)
+        
+        # Build PDF with header/footer on all pages
+        doc.build(story, onFirstPage=add_page_decorations, onLaterPages=add_page_decorations)
+        buffer.seek(0)
+        
+        return send_file(
+            buffer,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'ResumeInsight_Professional_Report_{filename}.pdf'
+        )
+    except Exception as e:
+        print(f"PDF generation error: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise
+
+def get_rating(score):
+    """Get rating label based on score"""
+    if score >= 80:
+        return "⭐ Excellent"
+    elif score >= 65:
+        return "✓ Good"
+    elif score >= 50:
+        return "→ Fair"
+    else:
+        return "⚠ Needs Work"
+
+def generate_docx_report(analysis, filename):
+    """Generate detailed DOCX report"""
+    try:
+        import docx
+        from docx.shared import Inches, Pt, RGBColor
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        
+        document = docx.Document()
+        
+        # Title
+        title = document.add_heading('ResumeInsight Analysis Report', 0)
+        title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        
+        # Score Summary
+        document.add_heading('Score Summary', level=1)
+        table = document.add_table(rows=5, cols=2)
+        table.style = 'Light Grid Accent 1'
+        
+        scores = [
+            ('Metric', 'Score'),
+            ('Overall Match', f"{analysis.get('overall_score', 0)}%"),
+            ('Skill Match', f"{analysis.get('skill_match', 0)}%"),
+            ('Experience Fit', f"{analysis.get('experience_fit', 0)}%"),
+            ('ATS Score', f"{analysis.get('ats_score', 0)}%")
+        ]
+        
+        for i, (label, value) in enumerate(scores):
+            table.rows[i].cells[0].text = label
+            table.rows[i].cells[1].text = value
+        
+        # Executive Summary
+        document.add_heading('Executive Summary', level=1)
+        document.add_paragraph(analysis.get('summary', 'No summary available'))
+        
+        # Key Strengths
+        document.add_heading('Key Strengths', level=1)
+        for strength in analysis.get('strengths', []):
+            document.add_paragraph(strength, style='List Bullet')
+        
+        # Areas for Improvement
+        document.add_heading('Areas for Improvement', level=1)
+        for gap in analysis.get('gaps', []):
+            document.add_paragraph(gap, style='List Bullet')
+        
+        # Recommendations
+        document.add_heading('AI Recommendations', level=1)
+        for suggestion in analysis.get('suggestions', []):
+            document.add_paragraph(suggestion, style='List Bullet')
+        
+        # Skills Analysis
+        document.add_page_break()
+        document.add_heading('Skills Analysis', level=1)
+        
+        # Matched Skills
+        matched_skills = analysis.get('matched_skills', [])
+        if matched_skills:
+            document.add_heading(f'Matched Skills ({len(matched_skills)})', level=2)
+            document.add_paragraph(', '.join(matched_skills))
+        
+        # Missing Skills
+        missing_skills = analysis.get('missing_skills', [])
+        if missing_skills:
+            document.add_heading(f'Missing Skills ({len(missing_skills)})', level=2)
+            document.add_paragraph(', '.join(missing_skills))
+        
+        # Save to buffer
+        buffer = io.BytesIO()
+        document.save(buffer)
+        buffer.seek(0)
+        
+        return send_file(
+            buffer,
+            mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            as_attachment=True,
+            download_name=f'ResumeInsight_Report_{filename}.docx'
+        )
+    except Exception as e:
+        print(f"DOCX generation error: {str(e)}")
+        raise
+
+def generate_excel_report(analysis, filename):
+    """Generate detailed Excel report"""
+    try:
+        # Create workbook
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Analysis Report"
+        
+        # Header styling
+        header_fill = PatternFill(start_color="3B82F6", end_color="3B82F6", fill_type="solid")
+        header_font = Font(bold=True, color="FFFFFF", size=12)
+        
+        # Title
+        ws['A1'] = 'ResumeInsight Analysis Report'
+        ws['A1'].font = Font(bold=True, size=16, color="06B6D4")
+        ws.merge_cells('A1:D1')
+        ws['A1'].alignment = Alignment(horizontal='center')
+        
+        # Score Summary
+        ws['A3'] = 'Metric'
+        ws['B3'] = 'Score'
+        ws['A3'].fill = header_fill
+        ws['B3'].fill = header_fill
+        ws['A3'].font = header_font
+        ws['B3'].font = header_font
+        
+        scores = [
+            ('Overall Match', f"{analysis.get('overall_score', 0)}%"),
+            ('Skill Match', f"{analysis.get('skill_match', 0)}%"),
+            ('Experience Fit', f"{analysis.get('experience_fit', 0)}%"),
+            ('ATS Score', f"{analysis.get('ats_score', 0)}%")
+        ]
+        
+        for i, (label, value) in enumerate(scores, start=4):
+            ws[f'A{i}'] = label
+            ws[f'B{i}'] = value
+        
+        # Summary
+        ws['A9'] = 'Executive Summary'
+        ws['A9'].font = Font(bold=True, size=14)
+        ws['A10'] = analysis.get('summary', 'No summary available')
+        ws.merge_cells('A10:D10')
+        
+        # Skills
+        row = 12
+        ws[f'A{row}'] = 'Matched Skills'
+        ws[f'A{row}'].font = Font(bold=True, size=12, color="10B981")
+        row += 1
+        for skill in analysis.get('matched_skills', []):
+            ws[f'A{row}'] = skill
+            row += 1
+        
+        row += 1
+        ws[f'A{row}'] = 'Missing Skills'
+        ws[f'A{row}'].font = Font(bold=True, size=12, color="EF4444")
+        row += 1
+        for skill in analysis.get('missing_skills', []):
+            ws[f'A{row}'] = skill
+            row += 1
+        
+        # Adjust column widths
+        ws.column_dimensions['A'].width = 40
+        ws.column_dimensions['B'].width = 15
+        
+        # Save to buffer
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+        
+        return send_file(
+            buffer,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=f'ResumeInsight_Report_{filename}.xlsx'
+        )
+    except Exception as e:
+        print(f"Excel generation error: {str(e)}")
+        raise
+
+def seed_templates():
+    """Seed default resume templates if they don't exist"""
+    if ResumeTemplate.query.count() == 0:
+        templates = [
+            {
+                'name': 'Tech Professional',
+                'industry': 'Technology',
+                'description': 'Modern, clean format emphasizing technical skills, projects, and achievements. Ideal for software engineers, data scientists, and tech roles.',
+                'template_data': {'sections': ['Summary', 'Technical Skills', 'Experience', 'Projects', 'Education', 'Certifications']}
+            },
+            {
+                'name': 'Finance Executive',
+                'industry': 'Finance',
+                'description': 'Professional format highlighting quantitative achievements, leadership, and financial expertise. Perfect for banking, accounting, and finance roles.',
+                'template_data': {'sections': ['Professional Summary', 'Core Competencies', 'Professional Experience', 'Education', 'Certifications']}
+            },
+            {
+                'name': 'Healthcare Professional',
+                'industry': 'Healthcare',
+                'description': 'Clinical format emphasizing certifications, patient care experience, and medical skills. Suitable for nurses, doctors, and healthcare workers.',
+                'template_data': {'sections': ['Objective', 'Licenses & Certifications', 'Clinical Experience', 'Skills', 'Education']}
+            },
+            {
+                'name': 'Creative Professional',
+                'industry': 'Marketing',
+                'description': 'Vibrant format showcasing creativity, campaigns, and portfolio. Great for designers, marketers, and creative roles.',
+                'template_data': {'sections': ['About', 'Portfolio Highlights', 'Experience', 'Skills & Tools', 'Education']}
+            },
+            {
+                'name': 'Business Manager',
+                'industry': 'Business',
+                'description': 'Executive format highlighting leadership, strategy, and business impact. Ideal for managers and business professionals.',
+                'template_data': {'sections': ['Executive Summary', 'Key Achievements', 'Professional Experience', 'Education', 'Skills']}
+            }
+        ]
+        
+        for template_data in templates:
+            template = ResumeTemplate(**template_data)
+            db.session.add(template)
+        
+        db.session.commit()
+        print("✓ Resume templates seeded successfully!")
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+        seed_templates()
+    app.run(debug=True, port=5001)

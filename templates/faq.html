@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAQ - ResumeInsight</title>
+    <meta name="description"
+        content="Find answers to frequently asked questions about ResumeInsight's AI-powered resume analysis, ATS scoring, salary insights, and more.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #FAF8F5;
+            color: #1E293B;
+        }
+
+        /* FAQ accordion */
+        .faq-item {
+            background: #fff;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            overflow: hidden;
+            transition: box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .faq-item:hover {
+            box-shadow: 0 8px 30px -8px rgba(15, 23, 42, 0.12);
+            border-color: #CBD5E1;
+        }
+
+        .faq-item.open {
+            border-color: #F59E0B;
+            box-shadow: 0 8px 30px -8px rgba(245, 158, 11, 0.2);
+        }
+
+        .faq-btn {
+            width: 100%;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.2s;
+        }
+
+        .faq-btn:hover {
+            background: #FEF9EE;
+        }
+
+        .faq-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #FEF3C7;
+            border: 1.5px solid #F59E0B;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.3s ease, background 0.2s;
+        }
+
+        .faq-item.open .faq-icon {
+            background: #F59E0B;
+            transform: rotate(45deg);
+        }
+
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+            padding: 0 1.5rem;
+        }
+
+        .faq-answer.open {
+            max-height: 300px;
+            padding: 0 1.5rem 1.25rem;
+        }
+
+        /* Category pill */
+        .category-pill {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            background: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #FDE68A;
+        }
+
+        /* Stats card */
+        .stat-card {
+            background: #fff;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.1);
+        }
+
+        /* CTA section */
+        .cta-card {
+            background: linear-gradient(135deg, #1E293B 0%, #334155 100%);
+            border-radius: 24px;
+            padding: 3rem 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-card::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: rgba(245, 158, 11, 0.15);
+        }
+
+        .cta-card::after {
+            content: '';
+            position: absolute;
+            bottom: -80px;
+            left: -40px;
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        /* Search bar */
+        .search-bar {
+            background: #fff;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 999px;
+            padding: 0.875rem 1.5rem 0.875rem 3.5rem;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-bar:focus {
+            border-color: #F59E0B;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+
+        /* Fade-in animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-up {
+            animation: fadeInUp 0.6s ease both;
+        }
+
+        .delay-1 {
+            animation-delay: 0.1s;
+        }
+
+        .delay-2 {
+            animation-delay: 0.2s;
+        }
+
+        .delay-3 {
+            animation-delay: 0.3s;
+        }
+
+        .delay-4 {
+            animation-delay: 0.4s;
+        }
+    </style>
+</head>
+
+<body class="selection:bg-yellow-200">
+
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <!-- Hero Section -->
+    <section class="py-20 px-6">
+        <div class="max-w-3xl mx-auto text-center animate-fade-up">
+            <div
+                class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5 text-sm font-semibold text-amber-700 mb-6">
+                <span>❓</span> Help Center
+            </div>
+            <h1 class="text-5xl font-bold text-slate-900 mb-4 leading-tight">
+                Frequently Asked<br>
+                <span class="relative inline-block">
+                    <span class="relative z-10">Questions</span>
+                    <span class="absolute bottom-1 left-0 w-full h-3 bg-yellow-300/60 -z-0 skew-x-1"></span>
+                </span>
+            </h1>
+            <p class="text-lg text-slate-500 mb-10 max-w-xl mx-auto">
+                Everything you need to know about ResumeInsight. Can't find what you're looking for? <a href="/contact"
+                    class="text-amber-600 font-semibold hover:underline">Ask us directly →</a>
+            </p>
+
+            <!-- Search -->
+            <div class="relative max-w-lg mx-auto animate-fade-up delay-1">
+                <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+                </svg>
+                <input id="faqSearch" type="text" class="search-bar" placeholder="Search questions..."
+                    oninput="filterFaqs(this.value)" aria-label="Search FAQs">
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ List -->
+    <section class="px-6 pb-16">
+        <div class="max-w-3xl mx-auto space-y-4 animate-fade-up delay-3" id="faqList">
+
+            <!-- General -->
+            <div class="mb-2">
+                <span class="category-pill">General</span>
+            </div>
+
+            <div class="faq-item" data-question="What is ResumeInsight?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">What is ResumeInsight?</h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">ResumeInsight is an AI-powered platform that
+                        analyzes your resume against job descriptions, providing detailed insights, ATS scoring, and
+                        actionable recommendations to help you land your dream job.</p>
+                </div>
+            </div>
+
+            <div class="faq-item" data-question="How does the AI analysis work?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">How does the AI analysis work?</h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">Our platform uses Google's Gemini 2.5 Flash AI to
+                        analyze your resume content, compare it with job descriptions, identify skill gaps, calculate
+                        ATS compatibility, and provide personalized recommendations.</p>
+                </div>
+            </div>
+
+            <!-- File Support -->
+            <div class="mb-2 pt-4">
+                <span class="category-pill">File Support</span>
+            </div>
+
+            <div class="faq-item" data-question="What file formats are supported?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">What file formats are supported?</h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">We support <strong>PDF (.pdf)</strong>,
+                        <strong>Microsoft Word (.docx)</strong>, and <strong>plain text (.txt)</strong> files. Maximum
+                        file size is 50MB for all formats.</p>
+                </div>
+            </div>
+
+            <!-- Security -->
+            <div class="mb-2 pt-4">
+                <span class="category-pill">Security & Privacy</span>
+            </div>
+
+            <div class="faq-item" data-question="Is my data secure and private?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">Is my data secure and private?</h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">Yes! We take data security seriously. Your resume
+                        data is encrypted, stored securely, and <strong>never shared with third parties</strong>. We
+                        automatically clean up old temporary files to protect your privacy.</p>
+                </div>
+            </div>
+
+            <!-- Features -->
+            <div class="mb-2 pt-4">
+                <span class="category-pill">Features</span>
+            </div>
+
+            <div class="faq-item" data-question="What is ATS scoring and why does it matter?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">What is ATS scoring and why does it matter?
+                    </h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">ATS (Applicant Tracking System) scoring measures
+                        how well your resume will perform when scanned by automated screening systems used by employers.
+                        A higher score means your resume is more likely to reach a human recruiter.</p>
+                </div>
+            </div>
+
+            <div class="faq-item" data-question="Can I export my analysis results?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">Can I export my analysis results?</h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">Yes! You can export your analysis results in
+                        multiple formats including <strong>PDF</strong>, <strong>DOCX</strong>, and
+                        <strong>Excel</strong> for easy sharing and record-keeping.</p>
+                </div>
+            </div>
+
+            <div class="faq-item" data-question="How accurate are the salary insights?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">How accurate are the salary insights?</h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">Our AI analyzes your experience, skills, and job
+                        market trends to provide salary estimates. While generally accurate, actual salaries can vary
+                        based on location, company size, and other market factors.</p>
+                </div>
+            </div>
+
+            <!-- Language -->
+            <div class="mb-2 pt-4">
+                <span class="category-pill">Language & Regions</span>
+            </div>
+
+            <div class="faq-item" data-question="Do you support multiple languages?">
+                <button class="faq-btn" onclick="toggleFaq(this)" aria-expanded="false">
+                    <h2 class="text-base font-semibold text-slate-800 pr-4">Do you support multiple languages?</h2>
+                    <div class="faq-icon">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                </button>
+                <div class="faq-answer">
+                    <p class="text-slate-600 text-sm leading-relaxed">Yes! We support analysis in multiple languages
+                        including <strong>English</strong>, <strong>Hindi</strong>, <strong>French</strong>, and
+                        <strong>Spanish</strong>. More languages are coming soon.</p>
+                </div>
+            </div>
+
+            <!-- No results message -->
+            <div id="noResults" class="hidden text-center py-12 text-slate-400">
+                <div class="text-4xl mb-3">🔍</div>
+                <p class="font-semibold text-slate-600">No questions found</p>
+                <p class="text-sm mt-1">Try a different search term or <a href="/contact"
+                        class="text-amber-600 hover:underline">contact us</a> directly.</p>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="px-6 pb-20">
+        <div class="max-w-3xl mx-auto animate-fade-up delay-4">
+            <div class="cta-card">
+                <div class="relative z-10">
+                    <div
+                        class="inline-block bg-amber-400/20 text-amber-300 font-semibold text-sm px-4 py-1.5 rounded-full mb-4">
+                        💬 Still need help?</div>
+                    <h2 class="text-3xl font-bold text-white mb-3">Didn't find your answer?</h2>
+                    <p class="text-slate-300 mb-8 max-w-md mx-auto">Our support team is ready to help you with any
+                        questions you have about ResumeInsight.</p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <a href="/contact" id="cta-contact-btn"
+                            class="inline-block bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-8 py-3 rounded-full transition shadow-lg hover:shadow-amber-400/30">
+                            Contact Support →
+                        </a>
+                        <a href="/upload" id="cta-upload-btn"
+                            class="inline-block bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-3 rounded-full transition">
+                            Try It Free
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include "footer.html" %}
+
+    <script>
+        // Toggle FAQ accordion
+        function toggleFaq(btn) {
+            const item = btn.closest('.faq-item');
+            const answer = item.querySelector('.faq-answer');
+            const isOpen = item.classList.contains('open');
+
+            // Close all
+            document.querySelectorAll('.faq-item.open').forEach(el => {
+                el.classList.remove('open');
+                el.querySelector('.faq-answer').classList.remove('open');
+                el.querySelector('.faq-btn').setAttribute('aria-expanded', 'false');
+            });
+
+            // Open clicked if it was closed
+            if (!isOpen) {
+                item.classList.add('open');
+                answer.classList.add('open');
+                btn.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        // Search/filter FAQs
+        function filterFaqs(query) {
+            const q = query.trim().toLowerCase();
+            const items = document.querySelectorAll('.faq-item');
+            let visible = 0;
+
+            items.forEach(item => {
+                const text = item.dataset.question.toLowerCase();
+                const answerText = item.querySelector('.faq-answer').textContent.toLowerCase();
+                const match = !q || text.includes(q) || answerText.includes(q);
+                item.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+
+            document.getElementById('noResults').classList.toggle('hidden', visible > 0);
+
+            // Hide category pills if all in group are hidden
+            document.querySelectorAll('.category-pill').forEach(pill => {
+                pill.parentElement.style.display = '';
+            });
+        }
+
+        // Open first FAQ by default for demo
+        const firstItem = document.querySelector('.faq-item');
+        if (firstItem) {
+            const firstBtn = firstItem.querySelector('.faq-btn');
+            toggleFaq(firstBtn);
+        }
+    </script>
+</body>
+
+</html>

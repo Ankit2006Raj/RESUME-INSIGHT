@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cookie Policy - ResumeInsight</title>
+    <meta name="description" content="Understand how ResumeInsight uses cookies to improve your experience on our platform.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .policy-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 1.5rem; }
+        .policy-card h3 { color: #92400E; font-weight: 700; font-size: 1.05rem; margin-bottom: 0.75rem; }
+        .policy-card p { color: #475569; line-height: 1.75; }
+        ul.policy-list { list-style: disc; padding-left: 1.5rem; }
+        ul.policy-list li { color: #64748B; margin-bottom: 0.35rem; line-height: 1.6; }
+        .cookie-type { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; }
+        .cookie-type h4 { font-weight: 600; color: #1E293B; margin-bottom: 0.25rem; }
+        .cookie-type p { color: #64748B; font-size: 0.875rem; }
+        .note-card { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 1rem 1.25rem; }
+        table { width: 100%; font-size: 0.875rem; border-collapse: collapse; }
+        thead { background: #F8FAFC; }
+        th { padding: 0.75rem 1rem; text-align: left; font-weight: 600; color: #475569; border-bottom: 1px solid #E2E8F0; }
+        td { padding: 0.75rem 1rem; color: #64748B; border-bottom: 1px solid #F1F5F9; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .fade-up { animation: fadeUp .6s ease both; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+
+    {% include 'navbar.html' %}
+
+    <!-- Hero -->
+    <section class="py-14 px-6 text-center fade-up">
+        <div class="max-w-2xl mx-auto">
+            <div class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5 text-sm font-semibold text-amber-700 mb-6">
+                🍪 Legal
+            </div>
+            <h1 class="text-4xl font-bold text-slate-900 mb-3">Cookie Policy</h1>
+            <p class="text-slate-500">Last updated: November 5, 2025</p>
+        </div>
+    </section>
+
+    <div class="max-w-4xl mx-auto px-6 pb-20 space-y-4 fade-up">
+
+        <div class="policy-card">
+            <h3>What Are Cookies?</h3>
+            <p>Cookies are small text files that are placed on your computer or mobile device when you visit a website. They are widely used to make websites work more efficiently and provide information to website owners.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>How We Use Cookies</h3>
+            <p class="mb-3">We use cookies for the following purposes:</p>
+            <ul class="policy-list">
+                <li><strong>Essential Cookies:</strong> Required for the website to function properly (session management, security)</li>
+                <li><strong>Analytics Cookies:</strong> Help us understand how visitors interact with our website</li>
+                <li><strong>Preference Cookies:</strong> Remember your settings and preferences</li>
+                <li><strong>Functionality Cookies:</strong> Enable enhanced features and personalization</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>Types of Cookies We Use</h3>
+            <div class="cookie-type">
+                <h4>Session Cookies</h4>
+                <p>Temporary cookies that expire when you close your browser. Essential for authentication and security.</p>
+            </div>
+            <div class="cookie-type">
+                <h4>Persistent Cookies</h4>
+                <p>Remain on your device for a set period or until you delete them. Used to remember your preferences.</p>
+            </div>
+            <div class="cookie-type" style="margin-bottom:0">
+                <h4>Analytics Cookies</h4>
+                <p>Help us understand user behavior and improve our services. We may use Google Analytics or similar tools.</p>
+            </div>
+        </div>
+
+        <div class="policy-card">
+            <h3>Third-Party Cookies</h3>
+            <p class="mb-3">We may use third-party services that set their own cookies:</p>
+            <ul class="policy-list">
+                <li>Google Analytics — for website analytics</li>
+                <li>CDN providers — for content delivery</li>
+                <li>Authentication services — for secure login</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>Managing Cookies</h3>
+            <p class="mb-3">You can control and manage cookies in several ways:</p>
+            <ul class="policy-list">
+                <li><strong>Browser Settings:</strong> Most browsers allow you to refuse or delete cookies</li>
+                <li><strong>Opt-Out Tools:</strong> Use industry opt-out tools for advertising cookies</li>
+                <li><strong>Do Not Track:</strong> Enable Do Not Track in your browser settings</li>
+            </ul>
+            <div class="note-card mt-4">
+                <p class="text-amber-800 text-sm">⚠️ Note: Disabling certain cookies may impact website functionality and your user experience.</p>
+            </div>
+        </div>
+
+        <div class="policy-card">
+            <h3>Cookie List</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cookie Name</th>
+                            <th>Purpose</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>session</td><td>User authentication</td><td>Session</td></tr>
+                        <tr><td>preferences</td><td>Store user preferences</td><td>1 year</td></tr>
+                        <tr><td>analytics</td><td>Website analytics</td><td>2 years</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="policy-card">
+            <h3>Updates to This Policy</h3>
+            <p>We may update this Cookie Policy from time to time. Any changes will be posted on this page with an updated revision date.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>Contact Us</h3>
+            <p>If you have questions about our use of cookies, please contact us at <a href="mailto:privacy@resumeinsight.com" class="text-amber-600 font-semibold hover:underline">privacy@resumeinsight.com</a></p>
+        </div>
+
+        <div class="note-card">
+            <p class="text-amber-800 text-sm">📌 For more information about how we protect your privacy, please see our <a href="/privacy" class="text-amber-700 font-semibold hover:underline">Privacy Policy</a>.</p>
+        </div>
+    </div>
+
+    {% include "footer.html" %}
+
+</body>
+</html>

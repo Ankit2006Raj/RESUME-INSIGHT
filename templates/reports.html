@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - AI Resume Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .bg-slate-800\/50, .bg-slate-800 { background: rgba(255,255,255,0.9) !important; }
+        .border-slate-700\/50 { border-color: #E2E8F0 !important; }
+        .text-white { color: #1E293B !important; }
+        .text-gray-300, .text-gray-100 { color: #475569 !important; }
+        .text-gray-400 { color: #64748B !important; }
+        .text-cyan-400 { color: #D97706 !important; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <!-- Main Content -->
+    <div class="min-h-screen max-w-7xl mx-auto px-6 py-12">
+        <h2 class="text-4xl font-bold mb-8">Your Reports</h2>
+        <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-8 text-center">
+            <p class="text-gray-400 text-lg">View and manage your analysis reports</p>
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <button onclick="filterReports('all')" class="bg-blue-600/50 hover:bg-blue-600 text-white font-bold py-3 rounded-lg transition">All Reports</button>
+                <button onclick="filterReports('pdf')" class="bg-red-600/50 hover:bg-red-600 text-white font-bold py-3 rounded-lg transition">PDF Reports</button>
+                <button onclick="filterReports('excel')" class="bg-green-600/50 hover:bg-green-600 text-white font-bold py-3 rounded-lg transition">Excel Reports</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function filterReports(type) {
+            alert('Filtering ' + type + ' reports');
+        }
+    </script>
+
+    <!-- Shared Footer -->
+    {% include 'footer.html' %}
+</body>
+</html>

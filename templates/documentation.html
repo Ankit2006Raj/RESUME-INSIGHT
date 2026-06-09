@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation - ResumeInsight</title>
+    <meta name="description" content="Complete documentation for ResumeInsight's AI-powered resume analysis features and tools.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .bg-slate-800\/50, .bg-slate-800 { background: rgba(255,255,255,0.9) !important; border-color: #E2E8F0 !important; }
+        .border-slate-700\/50, .border-slate-700 { border-color: #E2E8F0 !important; }
+        .text-white { color: #1E293B !important; }
+        .text-gray-100, .text-gray-300 { color: #475569 !important; }
+        .text-gray-400 { color: #64748B !important; }
+        .text-cyan-400 { color: #D97706 !important; }
+        .hover\:text-cyan-400:hover { color: #D97706 !important; }
+        .bg-slate-700\/30, .bg-slate-700\/50 { background: #F8FAFC !important; }
+        code, pre { background: #F1F5F9 !important; color: #1E293B !important; }
+        .border-l-4.border-blue-500 { border-color: #F59E0B !important; }
+        .text-blue-400 { color: #D97706 !important; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <!-- Main Content -->
+    <div class="min-h-screen">
+        <div class="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Sidebar -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-24 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                    <h3 class="text-lg font-bold text-cyan-400 mb-4">📑 Contents</h3>
+                    <nav class="space-y-2">
+                        <a href="#introduction" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1">Introduction</a>
+                        <a href="#quick-start" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1">Quick Start</a>
+                        <a href="#features" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1">Features</a>
+                        <a href="#upload" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1 pl-4">• Resume Upload</a>
+                        <a href="#analysis" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1 pl-4">• AI Analysis</a>
+                        <a href="#job-tracker" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1 pl-4">• Job Tracker</a>
+                        <a href="#interview" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1 pl-4">• Interview Prep</a>
+                        <a href="#salary" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1 pl-4">• Salary Insights</a>
+                        <a href="#api" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1">API Reference</a>
+                        <a href="#best-practices" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1">Best Practices</a>
+                        <a href="#troubleshooting" class="block text-gray-400 hover:text-cyan-400 transition text-sm py-1">Troubleshooting</a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="lg:col-span-3 space-y-8">
+                <section id="introduction">
+                    <h2 class="text-3xl font-bold text-white mb-4">📚 Documentation</h2>
+                    <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-cyan-400 mb-3">Introduction</h3>
+                        <p class="text-gray-300 leading-relaxed mb-4">
+                            ResumeInsight is an AI-powered platform that helps job seekers optimize their resumes and improve their chances of landing interviews. Using advanced AI technology, we analyze your resume against job descriptions and provide actionable insights.
+                        </p>
+                        <div class="bg-blue-600/10 border border-blue-500/30 rounded-lg p-4">
+                            <p class="text-blue-300 text-sm">
+                                <strong>💡 Tip:</strong> This documentation will guide you through all features and help you make the most of ResumeInsight.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="quick-start">
+                    <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-cyan-400 mb-3">🚀 Quick Start Guide</h3>
+                        <ol class="space-y-4 text-gray-300">
+                            <li class="flex items-start gap-3">
+                                <span class="flex-shrink-0 w-6 h-6 bg-cyan-500 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                                <div>
+                                    <strong class="text-white">Upload Your Resume</strong>
+                                    <p class="text-sm text-gray-400 mt-1">Go to the Upload page and select your resume file (PDF, DOCX, or TXT)</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="flex-shrink-0 w-6 h-6 bg-cyan-500 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                                <div>
+                                    <strong class="text-white">Paste Job Description</strong>
+                                    <p class="text-sm text-gray-400 mt-1">Copy and paste the job description you're applying for</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="flex-shrink-0 w-6 h-6 bg-cyan-500 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                                <div>
+                                    <strong class="text-white">Click Analyze</strong>
+                                    <p class="text-sm text-gray-400 mt-1">Our AI will analyze your resume and provide detailed insights</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="flex-shrink-0 w-6 h-6 bg-cyan-500 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                                <div>
+                                    <strong class="text-white">Review Results</strong>
+                                    <p class="text-sm text-gray-400 mt-1">Get your scores, matched skills, gaps, and recommendations</p>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </section>
+
+                <section id="features">
+                    <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-cyan-400 mb-4">⚡ Features Overview</h3>
+                        
+                        <div id="upload" class="mb-6">
+                            <h4 class="text-lg font-semibold text-white mb-2">Resume Upload & Analysis</h4>
+                            <p class="text-gray-300 text-sm mb-2">Upload your resume and get instant AI-powered analysis:</p>
+                            <ul class="list-disc list-inside text-gray-400 text-sm space-y-1 ml-4">
+                                <li>Overall match score (0-100)</li>
+                                <li>Skill match percentage</li>
+                                <li>Experience fit assessment</li>
+                                <li>ATS compatibility score</li>
+                                <li>Matched and missing skills</li>
+                                <li>Strengths and gaps analysis</li>
+                            </ul>
+                        </div>
+
+                        <div id="job-tracker" class="mb-6">
+                            <h4 class="text-lg font-semibold text-white mb-2">Job Application Tracker</h4>
+                            <p class="text-gray-300 text-sm mb-2">Keep track of all your job applications in one place:</p>
+                            <ul class="list-disc list-inside text-gray-400 text-sm space-y-1 ml-4">
+                                <li>Add and manage applications</li>
+                                <li>Track application status</li>
+                                <li>Set follow-up reminders</li>
+                                <li>Add notes and job URLs</li>
+                            </ul>
+                        </div>
+
+                        <div id="interview" class="mb-6">
+                            <h4 class="text-lg font-semibold text-white mb-2">Interview Preparation</h4>
+                            <p class="text-gray-300 text-sm mb-2">Generate personalized interview questions:</p>
+                            <ul class="list-disc list-inside text-gray-400 text-sm space-y-1 ml-4">
+                                <li>Behavioral questions</li>
+                                <li>Technical questions</li>
+                                <li>STAR method examples</li>
+                                <li>Company-specific tips</li>
+                            </ul>
+                        </div>
+
+                        <div id="salary" class="mb-6">
+                            <h4 class="text-lg font-semibold text-white mb-2">Salary Insights</h4>
+                            <p class="text-gray-300 text-sm mb-2">Get data-driven salary predictions:</p>
+                            <ul class="list-disc list-inside text-gray-400 text-sm space-y-1 ml-4">
+                                <li>Salary range estimates</li>
+                                <li>Median salary calculation</li>
+                                <li>Negotiation tips</li>
+                                <li>Market factors analysis</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="best-practices">
+                    <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-cyan-400 mb-4">✨ Best Practices</h3>
+                        <div class="space-y-4 text-gray-300">
+                            <div class="bg-green-600/10 border border-green-500/30 rounded-lg p-4">
+                                <h4 class="font-semibold text-green-300 mb-2">✓ Do's</h4>
+                                <ul class="list-disc list-inside text-sm space-y-1 text-gray-300">
+                                    <li>Use clear, professional formatting</li>
+                                    <li>Include relevant keywords from job descriptions</li>
+                                    <li>Keep your resume concise (1-2 pages)</li>
+                                    <li>Quantify achievements with numbers</li>
+                                    <li>Tailor your resume for each application</li>
+                                </ul>
+                            </div>
+                            <div class="bg-red-600/10 border border-red-500/30 rounded-lg p-4">
+                                <h4 class="font-semibold text-red-300 mb-2">✗ Don'ts</h4>
+                                <ul class="list-disc list-inside text-sm space-y-1 text-gray-300">
+                                    <li>Don't use complex tables or graphics (ATS issues)</li>
+                                    <li>Avoid typos and grammatical errors</li>
+                                    <li>Don't include irrelevant information</li>
+                                    <li>Avoid generic objective statements</li>
+                                    <li>Don't use unprofessional email addresses</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="troubleshooting">
+                    <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-cyan-400 mb-4">🔧 Troubleshooting</h3>
+                        <div class="space-y-3">
+                            <details class="bg-slate-700/30 rounded-lg p-4 cursor-pointer">
+                                <summary class="font-semibold text-white">File upload is not working</summary>
+                                <p class="text-gray-400 text-sm mt-2">Ensure your file is under 50MB and in a supported format (PDF, DOCX, TXT). Try a different browser if the issue persists.</p>
+                            </details>
+                            <details class="bg-slate-700/30 rounded-lg p-4 cursor-pointer">
+                                <summary class="font-semibold text-white">Analysis is taking too long</summary>
+                                <p class="text-gray-400 text-sm mt-2">AI analysis typically takes 10-30 seconds. If it takes longer, refresh the page and try again. Check your internet connection.</p>
+                            </details>
+                            <details class="bg-slate-700/30 rounded-lg p-4 cursor-pointer">
+                                <summary class="font-semibold text-white">Scores seem inaccurate</summary>
+                                <p class="text-gray-400 text-sm mt-2">Ensure you've provided a complete job description. The more detailed the job description, the more accurate the analysis.</p>
+                            </details>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Need Help Section -->
+                <div class="bg-gradient-to-r from-blue-600/20 to-purple-600/20 border border-blue-500/30 rounded-xl p-6 text-center">
+                    <h3 class="text-xl font-bold text-white mb-2">Need More Help?</h3>
+                    <p class="text-gray-300 mb-4">Check out our other resources</p>
+                    <div class="flex flex-wrap gap-3 justify-center">
+                        <a href="/faq" class="bg-slate-700/50 border border-slate-600 text-white px-6 py-2 rounded-lg hover:bg-slate-700 transition text-sm">FAQ</a>
+                        <a href="/help" class="bg-slate-700/50 border border-slate-600 text-white px-6 py-2 rounded-lg hover:bg-slate-700 transition text-sm">Help Center</a>
+                        <a href="/contact" class="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-2 rounded-lg hover:from-blue-600 hover:to-cyan-600 transition text-sm">Contact Support</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Footer -->
+    {% include 'footer.html' %}
+</body>
+</html>

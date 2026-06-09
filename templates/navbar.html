@@ -1,0 +1,31 @@
+<!-- Unified Navigation Header -->
+<nav class="sticky top-0 z-50 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-slate-200/50 text-slate-900 font-sans">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <!-- Logo Section -->
+        <a href="/" class="flex items-center">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="ResumeInsight Logo" class="h-10">
+        </a>
+
+        <!-- Menu links (center) -->
+        <div class="hidden md:flex items-center gap-8 font-semibold text-slate-600">
+            <a href="/#solutions" class="hover:text-slate-900 transition">Solutions</a>
+            <a href="/career-roadmap" class="hover:text-slate-900 transition">Career Roadmap</a>
+            <a href="/interview-prep" class="hover:text-slate-900 transition">Interview Prep</a>
+            <a href="/salary-insights" class="hover:text-slate-900 transition">Salary Insights</a>
+            <a href="/faq" class="hover:text-slate-900 transition">FAQ</a>
+        </div>
+
+        <!-- CTA/Auth buttons (right) -->
+        <div class="flex items-center gap-4">
+            {% if current_user and current_user.is_authenticated %}
+            <a href="/upload" class="font-bold text-slate-700 hover:text-slate-900 px-3 py-2 transition">AI Job Match</a>
+            <a href="/profile" class="font-bold text-slate-700 hover:text-slate-900 px-3 py-2 transition">Profile</a>
+            <a href="/logout"
+                class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-full transition shadow-sm">Logout</a>
+            {% else %}
+            <a href="/upload"
+                class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-full transition shadow-sm hover:shadow">AI Job Match</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>

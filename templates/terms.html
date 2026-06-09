@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms of Service - ResumeInsight</title>
+    <meta name="description" content="Read ResumeInsight's terms of service to understand the rules and guidelines for using our platform.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .policy-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 1.5rem; }
+        .policy-card h3 { color: #92400E; font-weight: 700; font-size: 1.05rem; margin-bottom: 0.75rem; }
+        .policy-card p { color: #475569; line-height: 1.75; }
+        ul.policy-list { list-style: disc; padding-left: 1.5rem; }
+        ul.policy-list li { color: #64748B; margin-bottom: 0.25rem; }
+        .note-card { background: #FEF9EE; border: 1px solid #FDE68A; border-radius: 12px; padding: 1rem 1.25rem; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .fade-up { animation: fadeUp .6s ease both; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200">
+
+    {% include 'navbar.html' %}
+
+    <!-- Hero -->
+    <section class="py-14 px-6 text-center fade-up">
+        <div class="max-w-2xl mx-auto">
+            <div class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5 text-sm font-semibold text-amber-700 mb-6">
+                📜 Legal
+            </div>
+            <h1 class="text-4xl font-bold text-slate-900 mb-3">Terms of Service</h1>
+            <p class="text-slate-500">Last updated: November 5, 2025</p>
+        </div>
+    </section>
+
+    <div class="max-w-4xl mx-auto px-6 pb-20 space-y-4 fade-up">
+
+        <div class="policy-card">
+            <h3>1. Acceptance of Terms</h3>
+            <p>By accessing and using ResumeInsight, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to these terms, please do not use our service.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>2. Use of Service</h3>
+            <p class="mb-3">You agree to use ResumeInsight only for lawful purposes and in accordance with these Terms. You agree not to:</p>
+            <ul class="policy-list">
+                <li>Use the service in any way that violates any applicable law or regulation</li>
+                <li>Attempt to interfere with or disrupt the service</li>
+                <li>Upload malicious code or harmful content</li>
+                <li>Impersonate any person or entity</li>
+                <li>Collect or harvest any information from other users</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>3. User Accounts</h3>
+            <p class="mb-3">When you create an account with us, you must provide accurate and complete information. You are responsible for:</p>
+            <ul class="policy-list">
+                <li>Maintaining the confidentiality of your account</li>
+                <li>All activities that occur under your account</li>
+                <li>Notifying us immediately of any unauthorized use</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>4. Intellectual Property</h3>
+            <p class="mb-3">The service and its original content, features, and functionality are owned by ResumeInsight and are protected by international copyright, trademark, and other intellectual property laws.</p>
+            <p>You retain all rights to your resume content and job descriptions. By uploading content, you grant us a license to use it solely for providing our services.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>5. AI Analysis Disclaimer</h3>
+            <p class="mb-3">Our AI-powered analysis is provided "as is" for informational purposes:</p>
+            <ul class="policy-list">
+                <li>Results are suggestions, not guarantees of employment</li>
+                <li>Accuracy may vary based on input quality</li>
+                <li>You should use your own judgment when applying recommendations</li>
+                <li>We are not liable for hiring decisions made by employers</li>
+            </ul>
+        </div>
+
+        <div class="policy-card">
+            <h3>6. Limitation of Liability</h3>
+            <p>In no event shall ResumeInsight be liable for any indirect, incidental, special, consequential or punitive damages, including without limitation, loss of profits, data, use, or other intangible losses.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>7. Termination</h3>
+            <p>We may terminate or suspend your account and bar access to the service immediately, without prior notice or liability, under our sole discretion, for any reason whatsoever, including without limitation if you breach the Terms.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>8. Changes to Terms</h3>
+            <p>We reserve the right to modify or replace these Terms at any time. If a revision is material, we will provide at least 30 days' notice prior to any new terms taking effect.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>9. Governing Law</h3>
+            <p>These Terms shall be governed and construed in accordance with applicable laws, without regard to its conflict of law provisions.</p>
+        </div>
+
+        <div class="policy-card">
+            <h3>10. Contact Information</h3>
+            <p>Questions about the Terms of Service? Contact us at <a href="mailto:legal@resumeinsight.com" class="text-amber-600 font-semibold hover:underline">legal@resumeinsight.com</a></p>
+        </div>
+
+        <div class="note-card">
+            <p class="text-amber-800 text-sm">📌 By continuing to access or use our service after revisions become effective, you agree to be bound by the revised terms.</p>
+        </div>
+    </div>
+
+    {% include "footer.html" %}
+
+</body>
+</html>

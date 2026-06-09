@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Career Roadmap Generator - ResumeInsight</title>
+    <meta name="description" content="Generate a step-by-step AI career roadmap to transition into your dream role.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #FAF8F5; color: #1E293B; }
+        .glass-card { background: rgba(255,255,255,0.92) !important; border: 1px solid #E2E8F0 !important; border-radius: 24px !important; box-shadow: 0 20px 60px -15px rgba(15,23,42,0.10) !important; }
+        .form-input { background: #F8FAFC !important; border: 1.5px solid #E2E8F0 !important; color: #1E293B !important; border-radius: 12px !important; padding: 0.875rem 1rem; width: 100%; transition: all 0.2s; outline: none; }
+        .form-input:focus { border-color: #F59E0B !important; box-shadow: 0 0 0 3px rgba(245,158,11,0.15) !important; }
+        .form-label { display: block; font-size: 0.875rem; font-weight: 600; color: #475569; margin-bottom: 0.5rem; }
+        .btn-primary { background: #1E293B; color: #fff; border-radius: 999px; font-weight: 700; transition: all 0.2s; }
+        .btn-primary:hover { background: #334155; transform: translateY(-1px); box-shadow: 0 10px 25px -5px rgba(15,23,42,0.3); }
+        .timeline-dot { width: 1.25rem; height: 1.25rem; background: #F59E0B; border: 4px solid #FEF3C7; border-radius: 50%; position: absolute; left: -0.625rem; top: 0.25rem; }
+        .timeline-line { border-left: 2px solid #FEF3C7; position: absolute; left: 0; top: 0.5rem; bottom: -2rem; }
+        .timeline-item:last-child .timeline-line { display: none; }
+    </style>
+</head>
+<body class="selection:bg-yellow-200 min-h-screen flex flex-col">
+
+    {% include 'navbar.html' %}
+
+    <!-- Hero Section -->
+    <section class="relative pt-24 pb-12 overflow-hidden">
+        <div class="absolute -top-40 -right-40 w-96 h-96 bg-amber-400/20 rounded-full blur-[80px] pointer-events-none"></div>
+        <div class="absolute top-20 -left-20 w-72 h-72 bg-blue-400/10 rounded-full blur-[80px] pointer-events-none"></div>
+        
+        <div class="max-w-4xl mx-auto px-6 text-center relative z-10">
+            <span class="inline-block py-1 px-3 rounded-full bg-amber-100 text-amber-700 font-semibold text-xs mb-4 uppercase tracking-wider">New Feature</span>
+            <h1 class="text-4xl md:text-5xl font-black text-slate-900 mb-6 leading-tight">
+                AI Career <span class="text-amber-500">Roadmap Generator</span>
+            </h1>
+            <p class="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto">
+                Map out your career transition step-by-step. Let AI analyze your current skills and build a personalized roadmap to your dream role.
+            </p>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl mx-auto px-6 pb-24 w-full">
+        <div class="glass-card p-6 md:p-10 mb-12 animate-slide-up">
+            <form id="roadmapForm" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="form-label">Current Role</label>
+                        <input type="text" id="currentRole" class="form-input" placeholder="e.g., Junior Web Developer" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Target Dream Role</label>
+                        <input type="text" id="targetRole" class="form-input" placeholder="e.g., Senior Full Stack Engineer" required>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="form-label">Desired Timeline</label>
+                        <select id="timeline" class="form-input" required>
+                            <option value="6 months">6 Months (Aggressive)</option>
+                            <option value="1 year" selected>1 Year (Standard)</option>
+                            <option value="2 years">2 Years (Moderate)</option>
+                            <option value="3 years">3+ Years (Long-term)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Current Key Skills</label>
+                        <input type="text" id="skills" class="form-input" placeholder="e.g., HTML, CSS, basic JavaScript">
+                    </div>
+                </div>
+
+                <div class="pt-4 text-center">
+                    <button type="submit" id="generateBtn" class="btn-primary py-4 px-10 text-lg w-full md:w-auto inline-flex items-center justify-center gap-3">
+                        <span>🗺️ Generate My Roadmap</span>
+                        <div id="btnSpinner" class="hidden w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="hidden animate-slide-up">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-slate-900 mb-4">Your Personalized Roadmap</h2>
+                <p id="roadmapOverview" class="text-slate-600 text-lg max-w-3xl mx-auto"></p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Timeline Section -->
+                <div class="lg:col-span-2 glass-card p-8">
+                    <h3 class="text-xl font-bold text-slate-900 mb-8 flex items-center gap-2">
+                        <span>⏳</span> Progression Plan
+                    </h3>
+                    <div id="timelineContainer" class="relative pl-6 space-y-12">
+                        <!-- Phases injected here -->
+                    </div>
+                </div>
+
+                <!-- Right Sidebar (Certs & Advice) -->
+                <div class="space-y-8">
+                    <div class="glass-card p-6">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <span>📜</span> Recommended Certifications
+                        </h3>
+                        <ul id="certList" class="space-y-3">
+                            <!-- Certs injected here -->
+                        </ul>
+                    </div>
+
+                    <div class="glass-card p-6 bg-amber-50/50">
+                        <h3 class="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <span>💡</span> Final Advice
+                        </h3>
+                        <p id="finalAdvice" class="text-slate-600 italic text-sm leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    {% include 'footer.html' %}
+
+    <script>
+        document.getElementById('roadmapForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('generateBtn');
+            const spinner = document.getElementById('btnSpinner');
+            const btnText = btn.querySelector('span');
+            const results = document.getElementById('resultsContainer');
+            
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            btnText.textContent = 'Analyzing career path...';
+            results.classList.add('hidden');
+
+            const payload = {
+                current_role: document.getElementById('currentRole').value,
+                target_role: document.getElementById('targetRole').value,
+                timeline: document.getElementById('timeline').value,
+                skills: document.getElementById('skills').value
+            };
+
+            try {
+                const res = await fetch('/api/career-roadmap', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok && data.success) {
+                    renderRoadmap(data.roadmap);
+                    results.classList.remove('hidden');
+                    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    alert(data.error || 'Failed to generate roadmap.');
+                }
+            } catch (err) {
+                alert('Connection error. Please try again.');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                btnText.textContent = '🗺️ Generate My Roadmap';
+            }
+        });
+
+        function renderRoadmap(roadmap) {
+            document.getElementById('roadmapOverview').textContent = roadmap.overview;
+            document.getElementById('finalAdvice').textContent = roadmap.final_advice;
+
+            // Render Timeline Phases
+            const timelineContainer = document.getElementById('timelineContainer');
+            timelineContainer.innerHTML = '';
+            
+            roadmap.phases.forEach(phase => {
+                const html = `
+                    <div class="relative timeline-item">
+                        <div class="timeline-line"></div>
+                        <div class="timeline-dot"></div>
+                        <div class="pl-6">
+                            <h4 class="text-lg font-bold text-amber-600 mb-1">${phase.phase_name}</h4>
+                            <p class="text-slate-700 font-medium mb-3">${phase.focus}</p>
+                            
+                            <div class="mb-4">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Key Skills to Learn</span>
+                                <div class="flex flex-wrap gap-2">
+                                    ${phase.skills_to_learn.map(s => `<span class="px-3 py-1 bg-slate-100 text-slate-600 text-sm rounded-lg border border-slate-200">${s}</span>`).join('')}
+                                </div>
+                            </div>
+
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Action Items</span>
+                                <ul class="space-y-2">
+                                    ${phase.action_items.map(a => `
+                                        <li class="flex items-start gap-2 text-sm text-slate-600">
+                                            <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span>${a}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                timelineContainer.insertAdjacentHTML('beforeend', html);
+            });
+
+            // Render Certifications
+            const certList = document.getElementById('certList');
+            certList.innerHTML = '';
+            if (roadmap.certifications && roadmap.certifications.length > 0) {
+                roadmap.certifications.forEach(cert => {
+                    certList.insertAdjacentHTML('beforeend', `
+                        <li class="flex items-start gap-3 bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
+                            <span class="text-amber-500 mt-0.5">🏆</span>
+                            <span class="text-sm font-medium text-slate-700">${cert}</span>
+                        </li>
+                    `);
+                });
+            } else {
+                certList.innerHTML = '<li class="text-sm text-slate-500">No specific certifications required.</li>';
+            }
+        }
+    </script>
+</body>
+</html>

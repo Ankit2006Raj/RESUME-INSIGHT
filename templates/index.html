@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResumeInsight - Empower Your Career with AI-Powered Resume Analysis</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #FAF8F5;
+            /* Warm cream/beige background from the design */
+            color: #1E293B;
+        }
+
+        .font-outfit {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Custom highlight outline for the hero text badge */
+        .highlight-badge {
+            border: 3px solid #F59E0B;
+            /* Gold/yellow border */
+            background-color: #FEF3C7;
+            /* Soft yellow fill */
+            border-radius: 12px;
+            padding: 2px 12px;
+            display: inline-block;
+            transform: rotate(-1.5deg);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .illustration-float-1 {
+            animation: float-1 4s ease-in-out infinite;
+        }
+
+        .illustration-float-2 {
+            animation: float-2 5s ease-in-out infinite;
+        }
+
+        @keyframes float-1 {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-10px) rotate(3deg);
+            }
+        }
+
+        @keyframes float-2 {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-12px) rotate(-3deg);
+            }
+        }
+
+        /* Glassmorphism preview window styles */
+        .app-window {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.05);
+        }
+    </style>
+</head>
+
+<body class="selection:bg-yellow-200">
+
+    <!-- NAVIGATION HEADER -->
+    {% include 'navbar.html' %}
+
+    <!-- HERO SECTION -->
+    <section class="relative max-w-7xl mx-auto px-6 pt-16 pb-20 text-center overflow-hidden">
+
+        <!-- SCATTERED SVG ILLUSTRATIONS (To match the Zoomsphere design avatars) -->
+        <!-- Top-Left Illustration (Red shape + speaker avatar) -->
+        <div class="absolute top-12 left-6 lg:left-16 hidden md:block w-24 h-24 illustration-float-1">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Soft red blob backdrop -->
+                <path
+                    d="M15 50C15 25.1472 25.1472 15 50 15C74.8528 15 85 25.1472 85 50C85 74.8528 74.8528 85 50 85C25.1472 85 15 74.8528 15 50Z"
+                    fill="#F87171" opacity="0.9" />
+                <!-- Minimal avatar character -->
+                <circle cx="50" cy="40" r="14" fill="#FFE4E6" />
+                <path d="M50 26C45 26 44 32 44 32H56C56 32 55 26 50 26Z" fill="#1E293B" /> <!-- Hair -->
+                <path d="M32 68C32 58 40 52 50 52C60 52 68 58 68 68V74H32V68Z" fill="#1E293B" /> <!-- Shirt -->
+                <path d="M50 49V53" stroke="#FFE4E6" stroke-width="2" /> <!-- Neck -->
+            </svg>
+        </div>
+
+        <!-- Bottom-Left Illustration (Yellow triangle + head) -->
+        <div class="absolute bottom-24 left-10 lg:left-24 hidden md:block w-24 h-24 illustration-float-2">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Yellow triangle backdrop -->
+                <polygon points="50,15 15,80 85,80" fill="#FBBF24" opacity="0.9" />
+                <!-- Character details -->
+                <circle cx="50" cy="55" r="14" fill="#FEF3C7" />
+                <path d="M48 41C40 43 42 50 42 50H58C58 50 60 43 52 41Z" fill="#1E293B" /> <!-- Hair -->
+                <path d="M35 80C35 73 41 68 50 68C59 68 65 73 65 80H35Z" fill="#1E293B" /> <!-- Clothes -->
+            </svg>
+        </div>
+
+        <!-- Top-Right Illustration (Blue triangle + head) -->
+        <div class="absolute top-16 right-8 lg:right-20 hidden md:block w-24 h-24 illustration-float-2">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Cyan/Blue triangle rotated backdrop -->
+                <polygon points="50,15 15,85 85,85" fill="#38BDF8" opacity="0.9" transform="rotate(25 50 50)" />
+                <!-- Character details -->
+                <circle cx="53" cy="53" r="13" fill="#E0F2FE" />
+                <path d="M50 40C43 41 45 48 45 48H61C61 48 63 41 56 40Z" fill="#1E293B" /> <!-- Hair -->
+                <path d="M38 78C38 71 44 66 53 66C62 66 68 71 68 78H38Z" fill="#1E293B" /> <!-- Clothes -->
+            </svg>
+        </div>
+
+        <!-- Bottom-Right Illustration (Purple semicircle + head) -->
+        <div class="absolute bottom-20 right-6 lg:right-20 hidden md:block w-24 h-24 illustration-float-1">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Purple semi-circle backdrop -->
+                <path d="M85 70C85 50.67 69.33 35 50 35C30.67 35 15 50.67 15 70H85Z" fill="#A78BFA" opacity="0.9" />
+                <!-- Character details -->
+                <circle cx="50" cy="50" r="12" fill="#F3E8FF" />
+                <path d="M38 65C38 59 43 55 50 55C57 55 62 59 62 65H38Z" fill="#1E293B" /> <!-- Clothes -->
+            </svg>
+        </div>
+
+        <!-- Main Hero Texts -->
+        <div class="max-w-3xl mx-auto">
+            <h1 class="text-4xl md:text-6xl font-black tracking-tight text-slate-900 mb-6 font-outfit leading-[1.15]">
+                Empower Your Career <br> with
+                <span class="highlight-badge text-2xl md:text-4xl text-amber-950 font-bold mx-2">
+                    #AI-Powered
+                </span>
+                Resume Insights
+            </h1>
+            <p class="text-gray-500 text-lg md:text-xl font-medium max-w-2xl mx-auto mb-10 leading-relaxed">
+                Analyze your resume against job descriptions, track application stages, practice interview questions,
+                and discover salary trends—all in one place.
+            </p>
+
+            <!-- Hero CTAs -->
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4 mb-16">
+                <a href="/upload"
+                    class="bg-slate-900 hover:bg-slate-800 text-white text-base font-bold px-8 py-4 rounded-full transition shadow-lg hover:shadow-xl w-full sm:w-auto">
+                    Upload Resume
+                </a>
+                <a href="/interview-prep"
+                    class="bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-base font-bold px-8 py-4 rounded-full transition shadow-sm hover:shadow w-full sm:w-auto">
+                    Try Interview Prep
+                </a>
+            </div>
+        </div>
+
+        <!-- APP WINDOW PREVIEW (To match the Zoomsphere hero mockup calendar dashboard) -->
+        <div
+            class="max-w-4xl mx-auto app-window overflow-hidden border border-slate-200 shadow-2xl relative z-10 animate-fade-in">
+            <!-- Window Control Header -->
+            <div class="bg-slate-50 border-b border-slate-200/80 px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-400"></div>
+                </div>
+                <div
+                    class="bg-slate-200/50 text-slate-500 text-xs px-12 py-1 rounded-md border border-slate-300/30 select-none">
+                    resumeinsight.app/dashboard
+                </div>
+                <div class="w-4 h-4"></div>
+            </div>
+
+            <!-- Window Interior -->
+            <div class="bg-white text-left p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Sidebar Mock -->
+                <div class="lg:col-span-3 border-r border-slate-200/60 pr-4 hidden lg:block">
+                    <div class="flex items-center gap-2 mb-6">
+                        <div
+                            class="w-8 h-8 rounded bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center font-bold text-white text-xs">
+                            RI</div>
+                        <span class="font-extrabold text-slate-900 text-sm">ResumeInsight</span>
+                    </div>
+                    <nav class="space-y-2 text-xs font-bold text-slate-500">
+                        <a href="/"
+                            class="flex items-center gap-3 bg-blue-500/10 text-blue-600 px-3 py-2 rounded-lg"><span
+                                class="text-base">🏠</span> Home</a>
+                        <a href="/upload"
+                            class="flex items-center gap-3 hover:bg-slate-50 px-3 py-2 rounded-lg transition"><span
+                                class="text-base">📄</span> Resume Analyzer</a>
+                        <a href="/job-tracker"
+                            class="flex items-center gap-3 hover:bg-slate-50 px-3 py-2 rounded-lg transition"><span
+                                class="text-base">📋</span> Job Application Tracker</a>
+                        <a href="/interview-prep"
+                            class="flex items-center gap-3 hover:bg-slate-50 px-3 py-2 rounded-lg transition"><span
+                                class="text-base">💬</span> Interview Prep Coach</a>
+                        <a href="/salary-insights"
+                            class="flex items-center gap-3 hover:bg-slate-50 px-3 py-2 rounded-lg transition"><span
+                                class="text-base">💰</span> Salary Predictor</a>
+                    </nav>
+                </div>
+
+                <!-- Main Section Mock -->
+                <div class="lg:col-span-9 space-y-6">
+                    <!-- Target job header -->
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div>
+                            <span
+                                class="text-[10px] bg-blue-100 text-blue-800 font-bold uppercase tracking-wider px-2 py-0.5 rounded">Active
+                                Target Job</span>
+                            <h3 class="text-lg font-extrabold text-slate-900 mt-1">Senior Frontend Engineer — Google
+                            </h3>
+                        </div>
+                        <a href="/upload" class="text-xs font-bold text-blue-600 hover:underline">Change Job &rarr;</a>
+                    </div>
+
+                    <!-- Scores layout -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div
+                            class="bg-gradient-to-br from-blue-500/5 to-cyan-500/5 border border-blue-500/20 rounded-xl p-4 text-center">
+                            <span class="text-3xl font-extrabold text-blue-600">88%</span>
+                            <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">Overall Match
+                            </p>
+                        </div>
+                        <div
+                            class="bg-gradient-to-br from-emerald-500/5 to-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 text-center">
+                            <span class="text-3xl font-extrabold text-emerald-600">92%</span>
+                            <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">Skill Match</p>
+                        </div>
+                        <div
+                            class="bg-gradient-to-br from-purple-500/5 to-purple-500/5 border border-purple-500/20 rounded-xl p-4 text-center">
+                            <span class="text-3xl font-extrabold text-purple-600">85%</span>
+                            <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">Experience Fit
+                            </p>
+                        </div>
+                        <div
+                            class="bg-gradient-to-br from-amber-500/5 to-amber-500/5 border border-amber-500/20 rounded-xl p-4 text-center">
+                            <span class="text-3xl font-extrabold text-amber-600">90%</span>
+                            <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">ATS Score</p>
+                        </div>
+                    </div>
+
+                    <!-- Skills preview -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="border border-slate-200/80 rounded-xl p-4">
+                            <h4 class="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-3">✅ Matched
+                                Skills</h4>
+                            <div class="flex flex-wrap gap-1.5">
+                                <span
+                                    class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-semibold">JavaScript</span>
+                                <span
+                                    class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-semibold">React.js</span>
+                                <span
+                                    class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-semibold">CSS
+                                    Grid</span>
+                                <span
+                                    class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-semibold">Tailwind
+                                    CSS</span>
+                            </div>
+                        </div>
+                        <div class="border border-slate-200/80 rounded-xl p-4">
+                            <h4 class="text-xs font-bold text-red-500 uppercase tracking-wider mb-3">⚠️ Missing Skills
+                            </h4>
+                            <div class="flex flex-wrap gap-1.5">
+                                <span
+                                    class="text-xs bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-full font-semibold">TypeScript</span>
+                                <span
+                                    class="text-xs bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-full font-semibold">Redux
+                                    Toolkit</span>
+                                <span
+                                    class="text-xs bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-full font-semibold">Jest
+                                    Testing</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WORKSPACE / PIPELINE FEATURE SECTION -->
+    <section class="max-w-7xl mx-auto px-6 py-20 border-t border-slate-200/40" id="features">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+
+            <!-- Description -->
+            <div class="lg:col-span-5 space-y-6">
+                <span
+                    class="inline-block bg-purple-100 text-purple-800 font-bold uppercase tracking-wider text-xs px-3 py-1 rounded-full font-outfit">
+                    #JobTracker
+                </span>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 font-outfit leading-tight">
+                    Organize your applications in clear visual pipelines
+                </h2>
+                <p class="text-gray-500 text-base md:text-lg leading-relaxed">
+                    Say goodbye to confusing spreadsheets. Keep track of all your job target submissions, interviews
+                    scheduled, offers received, and tasks left to follow up—all organized in one dashboard.
+                </p>
+                <div>
+                    <a href="/job-tracker"
+                        class="inline-block bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 font-bold px-6 py-3 rounded-full transition shadow-sm">
+                        Track applications now
+                    </a>
+                </div>
+            </div>
+
+            <!-- Purple Mockup Card (To match the Zoomsphere workspace layout with purple background card) -->
+            <div class="lg:col-span-7 bg-purple-600 rounded-3xl p-6 md:p-8 flex items-center justify-center shadow-xl">
+                <div
+                    class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden border border-purple-400/20">
+                    <div class="bg-slate-50 border-b border-slate-200/60 px-4 py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm">💬</span>
+                            <span class="text-xs font-bold text-slate-600">Application Pipeline</span>
+                        </div>
+                        <span class="w-4 h-4 bg-slate-200 rounded-full"></span>
+                    </div>
+                    <div class="p-4 space-y-4">
+                        <!-- Header client tabs -->
+                        <div class="flex gap-2 border-b border-slate-100 pb-3">
+                            <div class="text-[10px] font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded">Applied (3)
+                            </div>
+                            <div class="text-[10px] font-bold text-purple-700 bg-purple-50 px-3 py-1 rounded">
+                                Interviewing (2)</div>
+                            <div class="text-[10px] font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded">Offer (1)
+                            </div>
+                        </div>
+                        <!-- Inner item cards -->
+                        <div class="space-y-3">
+                            <div
+                                class="border border-purple-200/80 bg-purple-50/20 p-3 rounded-xl flex items-center justify-between">
+                                <div>
+                                    <h5 class="text-xs font-bold text-slate-800">Software Engineer</h5>
+                                    <p class="text-[10px] text-gray-500">Google • Next: Technical Interview</p>
+                                </div>
+                                <span
+                                    class="text-xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded font-bold">Urgent</span>
+                            </div>
+                            <div class="border border-slate-100 p-3 rounded-xl flex items-center justify-between">
+                                <div>
+                                    <h5 class="text-xs font-bold text-slate-800">Frontend Developer</h5>
+                                    <p class="text-[10px] text-gray-500">Meta • Next: Recruiter Call</p>
+                                </div>
+                                <span
+                                    class="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded font-bold">Standard</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- SLEEK BRAND LOGO ROW -->
+    <section class="max-w-7xl mx-auto px-6 py-12 border-t border-b border-slate-200/50 bg-slate-50/40">
+        <p class="text-center text-xs font-bold uppercase tracking-widest text-slate-400 mb-8">Optimize for hiring
+            standards of leading tech networks</p>
+        <div class="flex flex-wrap justify-center items-center gap-12 lg:gap-20 opacity-50 select-none grayscale">
+            <span class="text-xl font-extrabold tracking-tighter text-slate-800 font-outfit">GOOGLE</span>
+            <span class="text-xl font-extrabold tracking-tighter text-slate-800 font-outfit">MICROSOFT</span>
+            <span class="text-xl font-extrabold tracking-tighter text-slate-800 font-outfit">META</span>
+            <span class="text-xl font-extrabold tracking-tighter text-slate-800 font-outfit">NETFLIX</span>
+            <span class="text-xl font-extrabold tracking-tighter text-slate-800 font-outfit">AMAZON</span>
+        </div>
+    </section>
+
+    <!-- EXPLORE SOLUTIONS SECTION (To match the Zoomsphere Explore Our Solutions section) -->
+    <section class="max-w-7xl mx-auto px-6 py-20" id="solutions">
+        <div class="text-center max-w-2xl mx-auto mb-16 space-y-4">
+            <span
+                class="inline-block bg-amber-100 text-amber-800 font-bold uppercase tracking-wider text-xs px-3 py-1 rounded-full font-outfit">
+                #AI-Solutions
+            </span>
+            <h2 class="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight font-outfit">
+                Explore our solutions
+            </h2>
+            <p class="text-gray-500 text-base md:text-lg">
+                ResumeInsight provides a complete suite of AI-powered tools to supercharge your career transition,
+                applications, and interview performance.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+            <!-- Card 1: Pink Background Card (Workflow Manager/Resume Analyzer) -->
+            <div
+                class="bg-pink-100/50 border border-pink-200/60 rounded-3xl p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+                <div class="space-y-6">
+                    <div
+                        class="w-12 h-12 bg-pink-500 rounded-2xl flex items-center justify-center text-white text-xl shadow-md">
+                        📄
+                    </div>
+                    <div class="space-y-3">
+                        <h3 class="text-2xl font-black text-slate-900 font-outfit">AI Resume Analyzer</h3>
+                        <p class="text-gray-600 text-sm md:text-base leading-relaxed">
+                            Upload your resume alongside any target job posting. Instantly receive overall matching
+                            percentages, detailed skill assessments, key areas for improvement, and customized
+                            suggestions to boost your ATS pass rate.
+                        </p>
+                    </div>
+                </div>
+                <!-- Document/ATS details mockup -->
+                <div
+                    class="mt-8 bg-white/90 border border-pink-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-8 h-8 rounded bg-pink-100 text-pink-600 flex items-center justify-center font-bold text-xs">
+                            PDF</div>
+                        <div>
+                            <h5 class="text-xs font-bold text-slate-800">My_New_Resume_2026.pdf</h5>
+                            <p class="text-[9px] text-gray-400">Successfully parsed • 1,240 words</p>
+                        </div>
+                    </div>
+                    <a href="/upload"
+                        class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-full transition shadow-sm">
+                        Analyze
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card 2: Yellow Background Card (Chat/Interview Coach) -->
+            <div
+                class="bg-amber-100/50 border border-amber-200/60 rounded-3xl p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+                <div class="space-y-6">
+                    <div
+                        class="w-12 h-12 bg-amber-500 rounded-2xl flex items-center justify-center text-white text-xl shadow-md">
+                        💬
+                    </div>
+                    <div class="space-y-3">
+                        <h3 class="text-2xl font-black text-slate-900 font-outfit">AI Interview Coach</h3>
+                        <p class="text-gray-600 text-sm md:text-base leading-relaxed">
+                            Generate realistic behavioral, technical, and company-specific interview questions based
+                            directly on your background and target job requirements. Receive sample expert responses to
+                            prepare and boost confidence.
+                        </p>
+                    </div>
+                </div>
+                <!-- Chat interview coach mockup -->
+                <div class="mt-8 bg-white/90 border border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
+                    <div class="flex gap-2">
+                        <div
+                            class="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center text-white text-[10px]">
+                            🤖</div>
+                        <div
+                            class="bg-amber-50 text-amber-950 text-[10px] p-2.5 rounded-xl rounded-tl-none font-semibold">
+                            Explain a situation where you had to debug a critical production issue.
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <div
+                            class="bg-slate-100 text-slate-900 text-[10px] p-2.5 rounded-xl rounded-tr-none font-medium">
+                            At my previous role, I monitored datadog logs and tracked down...
+                        </div>
+                        <div
+                            class="w-6 h-6 rounded-full bg-slate-900 flex items-center justify-center text-white text-[10px]">
+                            👤</div>
+                    </div>
+                    <div class="text-right">
+                        <a href="/interview-prep"
+                            class="inline-block text-xs bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-full transition shadow-sm">
+                            Practice
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    {% include "footer.html" %}
+
+</body>
+
+</html>

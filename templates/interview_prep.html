@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Prep - ResumeInsight</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* ── Light Mode Override ── */
+        body {
+            background: #f4f6fb !important;
+            color: #1e293b !important;
+        }
+        /* Page wrapper */
+        .min-h-screen { background: transparent !important; }
+
+        /* Glass cards → white cards */
+        .glass-card, [class*="bg-slate-800"], [class*="bg-slate-900"] {
+            background: #ffffff !important;
+            border-color: #e2e8f0 !important;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.07) !important;
+        }
+
+        /* Dark text → slate text */
+        .text-white { color: #1e293b !important; }
+        .text-gray-400, .text-gray-300, .text-gray-500 { color: #64748b !important; }
+        .text-gray-200 { color: #334155 !important; }
+
+        /* Gradient headings → keep gradient but with darker tones */
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+        }
+
+        /* Cards/sections with explicit dark bg */
+        [style*="background:#"] { /* bento cards keep their colors */ }
+
+        /* Textareas and selects */
+        textarea, select, input[type="text"] {
+            background: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+            color: #1e293b !important;
+        }
+        textarea::placeholder { color: #94a3b8 !important; }
+
+        /* Tips / collapsible panels */
+        [class*="bg-gradient-to-br"] {
+            --tw-gradient-from: transparent;
+        }
+        /* Section panels that use dark gradient backgrounds */
+        .from-blue-600\/10, .from-purple-600\/10,
+        .from-green-600\/10, .from-amber-600\/10,
+        .from-teal-600\/10 {
+            background: #f0f7ff !important;
+        }
+
+        /* Borders */
+        .border-slate-700\/50, .border-slate-600\/50 {
+            border-color: #e2e8f0 !important;
+        }
+
+        /* Question cards */
+        [class*="from-blue-600/10"]  { background: #eff6ff !important; border-color: #bfdbfe !important; }
+        [class*="from-purple-600/10"]{ background: #faf5ff !important; border-color: #ddd6fe !important; }
+        [class*="from-green-600/10"] { background: #f0fdf4 !important; border-color: #bbf7d0 !important; }
+        [class*="from-amber-600/10"] { background: #fffbeb !important; border-color: #fde68a !important; }
+        [class*="from-teal-600/10"]  { background: #f0fdfa !important; border-color: #99f6e4 !important; }
+        [class*="from-orange-600/10"]{ background: #fff7ed !important; border-color: #fed7aa !important; }
+
+        /* Answer reveal box */
+        [class*="from-green-500/10"] { background: #f0fdf4 !important; }
+
+        /* Tips accordion button */
+        [class*="bg-slate-700\/50"], [class*="bg-slate-800\/50"] {
+            background: #f1f5f9 !important;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="selection:bg-blue-200" style="background:#f4f6fb;">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <div class="min-h-screen max-w-7xl mx-auto px-6 py-12">
+        <!-- Header Section -->
+        <div class="text-center mb-12 animate-fade-in">
+            <h2 class="text-5xl font-bold mb-4 gradient-text">🎯 Interview Preparation Hub</h2>
+            <p class="text-gray-400 text-lg max-w-2xl mx-auto">Master your next interview with AI-powered questions, personalized insights, and proven strategies</p>
+        </div>
+
+        <!-- Progress Tracker -->
+        <!-- Bento Grid: Givingli-style asymmetric layout -->
+        <div class="hidden sm:grid grid-cols-2 grid-rows-2 gap-4 mb-8 sm:mb-12" style="grid-template-columns: 1fr 1fr; grid-template-rows: auto auto;">
+
+            <!-- Card 1: Upload Resume — tall, left col, 2 rows -->
+            <div class="row-span-2 rounded-3xl overflow-hidden group relative flex flex-col justify-between min-h-[340px]" style="background:#7c5cbf;">
+                <!-- Decorative top area -->
+                <div class="flex-1 relative p-6 overflow-hidden flex items-start justify-center pt-10">
+                    <!-- Floating resume cards mockup -->
+                    <div class="relative w-full flex items-center justify-center" style="min-height:160px;">
+                        <div class="absolute left-4 top-2 w-32 h-20 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-2xl rotate-[-8deg] flex flex-col p-2.5 gap-1">
+                            <div class="h-1.5 bg-white/60 rounded w-3/4"></div>
+                            <div class="h-1.5 bg-white/40 rounded w-1/2"></div>
+                            <div class="h-1.5 bg-white/40 rounded w-2/3"></div>
+                            <div class="h-1.5 bg-white/20 rounded w-1/3 mt-1"></div>
+                        </div>
+                        <div class="relative w-36 h-24 bg-white/25 backdrop-blur-sm rounded-xl border border-white/40 shadow-2xl z-10 flex flex-col p-3 gap-1.5">
+                            <div class="h-2 bg-white/70 rounded w-2/3"></div>
+                            <div class="h-1.5 bg-white/50 rounded w-full"></div>
+                            <div class="h-1.5 bg-white/50 rounded w-3/4"></div>
+                            <div class="h-1.5 bg-white/30 rounded w-1/2 mt-1"></div>
+                        </div>
+                        <!-- Sparkle dots -->
+                        <div class="absolute top-0 right-6 w-3 h-3 bg-yellow-300 rounded-full opacity-80"></div>
+                        <div class="absolute bottom-4 left-10 w-2 h-2 bg-pink-300 rounded-full opacity-70"></div>
+                        <div class="absolute top-6 left-2 w-1.5 h-1.5 bg-white rounded-full opacity-60"></div>
+                    </div>
+                </div>
+                <!-- Text area -->
+                <div class="p-6 pt-4">
+                    <h3 class="font-bold text-white text-xl leading-tight mb-2">Upload Resume</h3>
+                    <p class="text-white/70 text-sm leading-relaxed">Provide your resume to tailor the interview experience to your background and skills.</p>
+                </div>
+            </div>
+
+            <!-- Card 2: Job Details — top right, colorful pink -->
+            <div class="rounded-3xl overflow-hidden group relative flex flex-col justify-between" style="background:#f4608a; min-height:160px;">
+                <div class="flex-1 relative overflow-hidden flex items-center justify-end pr-4 pt-4">
+                    <!-- Date/Schedule mockup -->
+                    <div class="w-36 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-xl p-3 mr-2 mt-2">
+                        <div class="text-white/50 text-[10px] font-semibold mb-1">JOB DESCRIPTION</div>
+                        <div class="space-y-1">
+                            <div class="h-1.5 bg-white/60 rounded w-full"></div>
+                            <div class="h-1.5 bg-white/60 rounded w-3/4"></div>
+                            <div class="h-1.5 bg-white/40 rounded w-1/2"></div>
+                        </div>
+                        <div class="mt-2 px-2 py-1 bg-white/30 rounded-lg text-center text-white text-[10px] font-bold">Set Role</div>
+                    </div>
+                    <!-- Gift/card illustration -->
+                    <div class="absolute top-3 left-3 w-16 h-12 bg-white/20 rounded-lg rotate-[-5deg] border border-white/30 overflow-hidden">
+                        <div class="w-full h-1 bg-pink-300/60 mt-3"></div>
+                    </div>
+                </div>
+                <div class="p-5 pt-3">
+                    <h3 class="font-bold text-white text-lg leading-tight mb-1">Job Details</h3>
+                    <p class="text-white/70 text-xs leading-relaxed">Target specific roles by pasting the job description and company name.</p>
+                </div>
+            </div>
+
+            <!-- Card 3 & 4 combined bottom-right: two small side-by-side -->
+            <div class="grid grid-cols-2 gap-4">
+
+                <!-- Card 3: Generate — green/lime -->
+                <div class="rounded-3xl overflow-hidden group relative flex flex-col justify-between" style="background:#8bc34a; min-height:150px;">
+                    <div class="flex-1 relative overflow-hidden flex items-center justify-center pt-5">
+                        <!-- AI/robot mockup chip -->
+                        <div class="w-24 bg-slate-900/50 backdrop-blur-sm rounded-xl border border-white/20 p-2.5 shadow-xl">
+                            <div class="text-white/60 text-[9px] font-bold mb-1 text-center">AI ENGINE</div>
+                            <div class="w-8 h-8 bg-lime-300/40 rounded-full mx-auto flex items-center justify-center border border-lime-300/60">
+                                <span class="text-base">🤖</span>
+                            </div>
+                            <div class="mt-1.5 space-y-0.5">
+                                <div class="h-1 bg-white/40 rounded w-full"></div>
+                                <div class="h-1 bg-white/30 rounded w-2/3 mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 pt-2">
+                        <h3 class="font-bold text-white text-sm leading-tight mb-0.5">Generate</h3>
+                        <p class="text-white/70 text-[10px] leading-snug">AI creates custom Q&A based on your profile.</p>
+                    </div>
+                </div>
+
+                <!-- Card 4: Practice — yellow -->
+                <div class="rounded-3xl overflow-hidden group relative flex flex-col justify-between" style="background:#f5c518; min-height:150px;">
+                    <div class="flex-1 relative overflow-hidden flex items-center justify-center pt-5">
+                        <!-- Inbox/chat mockup -->
+                        <div class="w-24 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 p-2.5 shadow-xl space-y-1">
+                            <div class="flex items-center gap-1.5">
+                                <div class="w-4 h-4 bg-white/40 rounded-full flex-shrink-0"></div>
+                                <div class="flex-1 space-y-0.5">
+                                    <div class="h-1 bg-white/70 rounded w-full"></div>
+                                    <div class="h-1 bg-white/40 rounded w-2/3"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <div class="w-4 h-4 bg-yellow-300/60 rounded-full flex-shrink-0"></div>
+                                <div class="flex-1 space-y-0.5">
+                                    <div class="h-1 bg-white/70 rounded w-full"></div>
+                                    <div class="h-1 bg-white/40 rounded w-1/2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 pt-2">
+                        <h3 class="font-bold text-white text-sm leading-tight mb-0.5">Practice</h3>
+                        <p class="text-white/70 text-[10px] leading-snug">Review STAR examples & company tips.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Mobile fallback: horizontal scroll -->
+        <div class="flex flex-row overflow-x-auto sm:hidden gap-4 mb-8 pb-2 hide-scrollbar snap-x">
+            <div class="min-w-[200px] rounded-2xl p-4 flex flex-col gap-2 snap-center" style="background:#7c5cbf;">
+                <span class="text-2xl">📝</span>
+                <h3 class="font-bold text-white text-sm">Upload Resume</h3>
+                <p class="text-white/70 text-xs">Tailor the interview experience to your background.</p>
+            </div>
+            <div class="min-w-[200px] rounded-2xl p-4 flex flex-col gap-2 snap-center" style="background:#f4608a;">
+                <span class="text-2xl">💼</span>
+                <h3 class="font-bold text-white text-sm">Job Details</h3>
+                <p class="text-white/70 text-xs">Target specific roles by pasting the job description.</p>
+            </div>
+            <div class="min-w-[200px] rounded-2xl p-4 flex flex-col gap-2 snap-center" style="background:#8bc34a;">
+                <span class="text-2xl">🤖</span>
+                <h3 class="font-bold text-white text-sm">Generate</h3>
+                <p class="text-white/70 text-xs">AI creates custom Q&A based on your profile.</p>
+            </div>
+            <div class="min-w-[200px] rounded-2xl p-4 flex flex-col gap-2 snap-center" style="background:#f5c518;">
+                <span class="text-2xl">🎓</span>
+                <h3 class="font-bold text-white text-sm">Practice</h3>
+                <p class="text-white/70 text-xs">Review STAR methods and company-specific tips.</p>
+            </div>
+        </div>
+
+        <!-- Main Content Layout -->
+        <div class="flex flex-col-reverse lg:grid lg:grid-cols-3 gap-6 lg:gap-8 mb-12">
+            <!-- Left Column: Input Form (Moves to top on mobile) -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Resume Section -->
+                <div class="glass-card p-5 sm:p-8 animate-slide-up">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <h3 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-3">
+                            <span class="w-8 h-8 sm:w-10 sm:h-10 bg-blue-500/20 rounded-lg flex items-center justify-center flex-shrink-0 text-lg sm:text-xl">📄</span>
+                            Your Resume
+                        </h3>
+                        <button id="toggleUpload" onclick="toggleInputMethod()" class="w-full sm:w-auto px-4 py-2.5 text-sm bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg hover:from-blue-600 hover:to-cyan-600 transition font-semibold shadow-lg shadow-blue-500/20 upload-hover-effect" title="Toggle between text input and file upload">
+                            📁 Switch to File Upload
+                        </button>
+                    </div>
+                    
+                    <!-- File Upload Section (Initially Hidden) -->
+                    <div id="fileUploadSection" class="hidden">
+                        <div class="relative">
+                            <input type="file" id="resumeFile" accept=".pdf,.docx,.doc,.txt" class="hidden" onchange="handleFileUpload(this)" title="Upload your resume" aria-label="Upload your resume">
+                            <div id="dropZone" class="border-2 border-dashed border-slate-600 rounded-xl p-8 sm:p-12 text-center hover:border-cyan-500 hover:bg-slate-700/30 transition cursor-pointer upload-hover-effect" onclick="document.getElementById('resumeFile').click()">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-14 h-14 sm:w-16 sm:h-16 bg-cyan-500/10 rounded-full flex items-center justify-center mb-4">
+                                        <svg class="w-6 h-6 sm:w-8 sm:h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                        </svg>
+                                    </div>
+                                    <p class="text-base sm:text-lg font-semibold text-white mb-1">Drop your resume here</p>
+                                    <p class="text-xs sm:text-sm text-gray-400 mb-1">or click to browse from your device</p>
+                                    <p class="text-[10px] sm:text-xs text-gray-500 mt-3">Supported: PDF, DOCX, DOC, TXT (max 50MB)</p>
+                                </div>
+                            </div>
+                            <div id="uploadProgress" class="hidden mt-4">
+                                <div class="bg-slate-700 rounded-full h-2 overflow-hidden">
+                                    <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-cyan-500 h-2 rounded-full transition-all duration-300 w-0 progress-animate"></div>
+                                </div>
+                                <p id="uploadStatus" class="text-xs text-cyan-400 mt-2 text-center font-medium">Uploading and extracting text...</p>
+                            </div>
+                            <div id="fileInfo" class="hidden mt-4 p-3 sm:p-4 bg-green-500/10 border border-green-500/30 rounded-xl card-reveal">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3 overflow-hidden">
+                                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                                            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p id="fileName" class="text-xs sm:text-sm font-semibold text-green-400 truncate"></p>
+                                            <p class="text-[10px] sm:text-xs text-gray-400">Successfully processed</p>
+                                        </div>
+                                    </div>
+                                    <button onclick="clearFile()" class="p-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-lg transition ml-2 flex-shrink-0">
+                                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Text Input Section -->
+                    <div id="textInputSection">
+                        <textarea id="resumeText" placeholder="Paste your resume content here... Include your education, coursework, internships, and projects." aria-label="Resume text" class="w-full h-40 sm:h-48 bg-slate-700/50 text-white px-4 sm:px-5 py-3 sm:py-4 rounded-xl border border-slate-600/50 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 resize-y font-mono text-xs sm:text-sm transition-all" required></textarea>
+                        <p class="text-[10px] sm:text-xs text-cyan-400/80 mt-2 flex items-start gap-1.5">
+                            <span class="mt-0.5 text-xs">💡</span>
+                            <span>Tip for Students: Highlight quantifiable achievements in your projects and list specific technical tools you've mastered.</span>
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Job Description Section -->
+                <div class="glass-card p-5 sm:p-8 animate-slide-up" style="animation-delay: 0.1s;">
+                    <h3 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-3 mb-6">
+                        <span class="w-8 h-8 sm:w-10 sm:h-10 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0 text-lg sm:text-xl">💼</span>
+                        Target Job Details
+                    </h3>
+                    
+                    <div class="space-y-4 sm:space-y-5">
+                        <div>
+                            <label for="companyName" class="block text-xs sm:text-sm font-semibold text-gray-300 mb-1.5 sm:mb-2">Company Name</label>
+                            <input type="text" id="companyName" placeholder="e.g., Software Engineering Intern at Google" aria-label="Company name" class="w-full bg-slate-700/50 text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl border border-slate-600/50 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all text-sm">
+                        </div>
+                        
+                        <div>
+                            <label for="jobDesc" class="block text-xs sm:text-sm font-semibold text-gray-300 mb-1.5 sm:mb-2">Job Description *</label>
+                            <textarea id="jobDesc" placeholder="Paste the complete job description here... Include responsibilities, preferred qualifications, and core requirements." aria-label="Job description" class="w-full h-40 sm:h-48 bg-slate-700/50 text-white px-4 sm:px-5 py-3 sm:py-4 rounded-xl border border-slate-600/50 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 resize-y font-mono text-xs sm:text-sm transition-all" required></textarea>
+                            <p class="text-[10px] sm:text-xs text-purple-400/80 mt-2 flex items-start gap-1.5">
+                                <span class="mt-0.5 text-xs">💡</span>
+                                <span>Tip: The more detailed the job description, the more accurate and tailored your interview questions will be.</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Generate Button (Sticky on mobile for easier access) -->
+                <div class="sticky bottom-6 z-10 lg:static pt-2">
+                    <button id="generateBtn" onclick="generatePrep()" class="w-full bg-gradient-to-r from-green-500 via-emerald-500 to-teal-500 text-white font-bold py-3.5 sm:py-5 rounded-xl hover:from-green-600 hover:via-emerald-600 hover:to-teal-600 transition transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed shadow-[0_10px_40px_-10px_rgba(16,185,129,0.5)] text-base sm:text-lg glow-green relative overflow-hidden group">
+                        <div class="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
+                        <span id="generateBtnText" class="flex items-center justify-center gap-2 sm:gap-3 relative z-10">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            Generate Interview Questions
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Tips & Resources (Collapsible on Mobile) -->
+            <div class="space-y-4 sm:space-y-6">
+                <!-- Mobile Toggle for Tips -->
+                <button class="lg:hidden w-full flex items-center justify-between glass-card p-4 text-left font-semibold text-white active:bg-slate-700/50 transition-colors" onclick="const section = document.getElementById('tipsSection'); section.classList.toggle('hidden'); const svg = this.querySelector('.arrow-icon'); svg.classList.toggle('rotate-180')">
+                    <span class="flex items-center gap-2 text-cyan-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        View Preparation Tips
+                    </span>
+                    <svg class="w-5 h-5 arrow-icon transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+
+                <div id="tipsSection" class="hidden lg:block space-y-4 sm:space-y-6">
+                    <!-- Quick Tips -->
+                    <div class="bg-gradient-to-br from-cyan-600/10 to-blue-600/10 border border-cyan-500/20 rounded-2xl p-5 sm:p-6 animate-slide-up" style="animation-delay: 0.2s;">
+                        <h3 class="text-lg sm:text-xl font-bold text-cyan-400 mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                            Student Pro Tips
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="bg-slate-800/60 rounded-xl p-3 sm:p-4 border-l-4 border-cyan-400 hover:translate-x-1 transition-transform">
+                                <h4 class="font-semibold text-white text-xs sm:text-sm mb-1.5">Before Interview</h4>
+                                <ul class="text-[11px] sm:text-xs text-gray-300 space-y-1.5">
+                                    <li class="flex items-start gap-1.5"><span class="text-cyan-400">✓</span> Relate class projects to the role</li>
+                                    <li class="flex items-start gap-1.5"><span class="text-cyan-400">✓</span> Research the company's core values</li>
+                                    <li class="flex items-start gap-1.5"><span class="text-cyan-400">✓</span> Practice coding out loud (if SWE)</li>
+                                </ul>
+                            </div>
+                            <div class="bg-slate-800/60 rounded-xl p-3 sm:p-4 border-l-4 border-blue-400 hover:translate-x-1 transition-transform">
+                                <h4 class="font-semibold text-white text-xs sm:text-sm mb-1.5">During Interview</h4>
+                                <ul class="text-[11px] sm:text-xs text-gray-300 space-y-1.5">
+                                    <li class="flex items-start gap-1.5"><span class="text-blue-400">✓</span> Ask clarifying questions early</li>
+                                    <li class="flex items-start gap-1.5"><span class="text-blue-400">✓</span> Be honest if you don't know an answer</li>
+                                    <li class="flex items-start gap-1.5"><span class="text-blue-400">✓</span> Express enthusiasm to learn</li>
+                                </ul>
+                            </div>
+                            <div class="bg-slate-800/60 rounded-xl p-3 sm:p-4 border-l-4 border-purple-400 hover:translate-x-1 transition-transform">
+                                <h4 class="font-semibold text-white text-xs sm:text-sm mb-1.5">After Interview</h4>
+                                <ul class="text-[11px] sm:text-xs text-gray-300 space-y-1.5">
+                                    <li class="flex items-start gap-1.5"><span class="text-purple-400">✓</span> Send a personalized thank-you note</li>
+                                    <li class="flex items-start gap-1.5"><span class="text-purple-400">✓</span> Note down difficult questions</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STAR Method Guide -->
+                    <div class="bg-gradient-to-br from-amber-600/10 to-orange-600/10 border border-amber-500/20 rounded-2xl p-5 sm:p-6 animate-slide-up" style="animation-delay: 0.3s;">
+                        <h3 class="text-lg sm:text-xl font-bold text-amber-400 mb-4 flex items-center gap-2">
+                            <span class="text-xl sm:text-2xl">⭐</span>
+                            STAR Method
+                        </h3>
+                        <div class="space-y-3 text-xs sm:text-sm">
+                            <div class="flex items-start gap-3 bg-slate-800/40 p-2.5 sm:p-3 rounded-lg hover:bg-slate-800/60 transition-colors">
+                                <div class="w-8 h-8 rounded bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold flex-shrink-0">S</div>
+                                <div>
+                                    <div class="font-bold text-blue-400">Situation</div>
+                                    <div class="text-gray-400 text-[11px] sm:text-xs">Set the scene and context</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-slate-800/40 p-2.5 sm:p-3 rounded-lg hover:bg-slate-800/60 transition-colors">
+                                <div class="w-8 h-8 rounded bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold flex-shrink-0">T</div>
+                                <div>
+                                    <div class="font-bold text-cyan-400">Task</div>
+                                    <div class="text-gray-400 text-[11px] sm:text-xs">Describe your specific challenge</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-slate-800/40 p-2.5 sm:p-3 rounded-lg hover:bg-slate-800/60 transition-colors">
+                                <div class="w-8 h-8 rounded bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold flex-shrink-0">A</div>
+                                <div>
+                                    <div class="font-bold text-purple-400">Action</div>
+                                    <div class="text-gray-400 text-[11px] sm:text-xs">Explain the steps you took</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-slate-800/40 p-2.5 sm:p-3 rounded-lg hover:bg-slate-800/60 transition-colors">
+                                <div class="w-8 h-8 rounded bg-green-500/20 text-green-400 flex items-center justify-center font-bold flex-shrink-0">R</div>
+                                <div>
+                                    <div class="font-bold text-green-400">Result</div>
+                                    <div class="text-gray-400 text-[11px] sm:text-xs">Share outcomes and metrics</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="prepResults" class="space-y-6"></div>
+    </div>
+
+    <script>
+        let uploadedResumeText = '';
+        let isFileMode = false;
+
+        function toggleInputMethod() {
+            const fileSection = document.getElementById('fileUploadSection');
+            const textSection = document.getElementById('textInputSection');
+            const toggleBtn = document.getElementById('toggleUpload');
+            
+            if (fileSection.classList.contains('hidden')) {
+                // Switch to file upload mode
+                fileSection.classList.remove('hidden');
+                textSection.classList.add('hidden');
+                toggleBtn.innerHTML = '📝 Switch to Text Input';
+                toggleBtn.title = 'Switch to text input';
+                isFileMode = true;
+            } else {
+                // Switch to text input mode
+                fileSection.classList.add('hidden');
+                textSection.classList.remove('hidden');
+                toggleBtn.innerHTML = '📁 Switch to File Upload';
+                toggleBtn.title = 'Switch to file upload';
+                isFileMode = false;
+                clearFile();
+            }
+        }
+
+        function clearFile() {
+            document.getElementById('resumeFile').value = '';
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('uploadProgress').classList.add('hidden');
+            uploadedResumeText = '';
+        }
+
+        // Drag and drop functionality
+        const dropZone = document.getElementById('dropZone');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            dropZone.classList.add('border-blue-500', 'bg-slate-700/20');
+        }
+
+        function unhighlight(e) {
+            dropZone.classList.remove('border-blue-500', 'bg-slate-700/20');
+        }
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                document.getElementById('resumeFile').files = files;
+                handleFileUpload(document.getElementById('resumeFile'));
+            }
+        }
+
+        async function handleFileUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            // Validate file type
+            const allowedTypes = ['.pdf', '.docx', '.doc', '.txt'];
+            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+            
+            if (!allowedTypes.includes(fileExtension)) {
+                alert('Please upload a PDF, DOCX, DOC, or TXT file.');
+                input.value = '';
+                return;
+            }
+
+            // Validate file size (50MB)
+            if (file.size > 50 * 1024 * 1024) {
+                alert('File size must be less than 50MB.');
+                input.value = '';
+                return;
+            }
+
+            // Show progress
+            const uploadProgress = document.getElementById('uploadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const uploadStatus = document.getElementById('uploadStatus');
+            const fileInfo = document.getElementById('fileInfo');
+            
+            uploadProgress.classList.remove('hidden');
+            progressBar.className = progressBar.className.replace(/w-\[?\d+%?\]/g, 'w-0');
+            uploadStatus.textContent = 'Uploading...';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                // Simulate progress
+                progressBar.className = progressBar.className.replace(/w-\[?\d+%?\]/g, 'w-[30%]');
+
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                progressBar.className = progressBar.className.replace(/w-\[?\d+%?\]/g, 'w-[70%]');
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    progressBar.className = progressBar.className.replace(/w-\[?\d+%?\]/g, 'w-[100%]');
+                    uploadStatus.textContent = 'Upload complete!';
+                    
+                    // Store the extracted text
+                    uploadedResumeText = data.text;
+                    
+                    // Show file info
+                    document.getElementById('fileName').textContent = `📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                    fileInfo.classList.remove('hidden');
+                    
+                    // Hide progress after a short delay
+                    setTimeout(() => {
+                        uploadProgress.classList.add('hidden');
+                    }, 1000);
+                    
+                } else {
+                    throw new Error(data.error || 'Upload failed');
+                }
+            } catch (error) {
+                progressBar.className = progressBar.className.replace(/w-\[?\d+%?\]/g, 'w-0');
+                uploadStatus.textContent = 'Upload failed: ' + error.message;
+                uploadStatus.className = 'text-xs text-red-400 mt-1';
+                
+                setTimeout(() => {
+                    uploadProgress.classList.add('hidden');
+                    uploadStatus.className = 'text-xs text-gray-400 mt-1';
+                }, 3000);
+                
+                input.value = '';
+            }
+        }
+
+        function toggleAnswer(answerId) {
+            const answerDiv = document.getElementById(answerId);
+            const button = document.querySelector(`button[onclick="toggleAnswer('${answerId}')"]`);
+            
+            if (answerDiv.classList.contains('hidden')) {
+                // Show answer
+                answerDiv.classList.remove('hidden');
+                answerDiv.style.animation = 'slideDown 0.3s ease-out';
+                button.textContent = 'Hide Answer';
+                button.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'bg-purple-600', 'hover:bg-purple-700');
+                button.classList.add('bg-gray-600', 'hover:bg-gray-700');
+            } else {
+                // Hide answer
+                answerDiv.classList.add('hidden');
+                button.textContent = 'Show Answer';
+                button.classList.remove('bg-gray-600', 'hover:bg-gray-700');
+                
+                // Restore original color based on question type
+                if (answerId.startsWith('behavioral')) {
+                    button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                } else if (answerId.startsWith('technical')) {
+                    button.classList.add('bg-purple-600', 'hover:bg-purple-700');
+                }
+            }
+        }
+
+        function toggleAllAnswers() {
+            const toggleAllBtn = document.getElementById('toggleAllBtn');
+            const allAnswers = document.querySelectorAll('[id^="behavioral-"], [id^="technical-"]');
+            const allButtons = document.querySelectorAll('button[onclick^="toggleAnswer"]');
+            
+            // Check if any answers are visible
+            const anyVisible = Array.from(allAnswers).some(answer => !answer.classList.contains('hidden'));
+            
+            if (anyVisible) {
+                // Hide all answers
+                allAnswers.forEach(answer => answer.classList.add('hidden'));
+                allButtons.forEach(button => {
+                    const btnText = button.querySelector('span') ? 'Show Answer' : 'Show Answer';
+                    if (button.querySelector('span')) {
+                        button.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> Show Answer`;
+                    } else {
+                        button.textContent = 'Show Answer';
+                    }
+                    const answerId = button.getAttribute('onclick').match(/'([^']+)'/)[1];
+                    button.classList.remove('bg-gray-600', 'hover:bg-gray-700');
+                    if (answerId.startsWith('behavioral')) {
+                        button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                    } else if (answerId.startsWith('technical')) {
+                        button.classList.add('bg-purple-600', 'hover:bg-purple-700');
+                    }
+                });
+                toggleAllBtn.innerHTML = `<span class="flex items-center gap-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Show All Answers</span>`;
+                toggleAllBtn.className = 'px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold rounded-xl hover:from-green-600 hover:to-emerald-600 transition transform hover:scale-105 shadow-lg shadow-green-500/20';
+            } else {
+                // Show all answers
+                allAnswers.forEach(answer => {
+                    answer.classList.remove('hidden');
+                    answer.style.animation = 'slideDown 0.3s ease-out';
+                });
+                allButtons.forEach(button => {
+                    if (button.querySelector('span')) {
+                        button.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg> Hide Answer`;
+                    } else {
+                        button.textContent = 'Hide Answer';
+                    }
+                    button.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'bg-purple-600', 'hover:bg-purple-700');
+                    button.classList.add('bg-gray-600', 'hover:bg-gray-700');
+                });
+                toggleAllBtn.innerHTML = `<span class="flex items-center gap-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>Hide All Answers</span>`;
+                toggleAllBtn.className = 'px-6 py-3 bg-gradient-to-r from-red-500 to-pink-500 text-white font-semibold rounded-xl hover:from-red-600 hover:to-pink-600 transition transform hover:scale-105 shadow-lg shadow-red-500/20';
+            }
+        }
+
+        function toggleCategoryAnswers(category) {
+            const categoryAnswers = document.querySelectorAll(`[id^="${category}-"]`);
+            const categoryButtons = document.querySelectorAll(`button[onclick^="toggleAnswer('${category}"]`);
+            const categoryToggleBtn = document.querySelector(`button[onclick="toggleCategoryAnswers('${category}')"]`);
+            
+            // Check if any answers in this category are visible
+            const anyVisible = Array.from(categoryAnswers).some(answer => !answer.classList.contains('hidden'));
+            
+            if (anyVisible) {
+                // Hide all answers in this category
+                categoryAnswers.forEach(answer => answer.classList.add('hidden'));
+                categoryButtons.forEach(button => {
+                    button.textContent = 'Show Answer';
+                    button.classList.remove('bg-gray-600', 'hover:bg-gray-700');
+                    if (category === 'behavioral') {
+                        button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                    } else if (category === 'technical') {
+                        button.classList.add('bg-purple-600', 'hover:bg-purple-700');
+                    }
+                });
+                categoryToggleBtn.textContent = 'Show All';
+            } else {
+                // Show all answers in this category
+                categoryAnswers.forEach(answer => {
+                    answer.classList.remove('hidden');
+                    answer.style.animation = 'slideDown 0.3s ease-out';
+                });
+                categoryButtons.forEach(button => {
+                    button.textContent = 'Hide Answer';
+                    button.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'bg-purple-600', 'hover:bg-purple-700');
+                    button.classList.add('bg-gray-600', 'hover:bg-gray-700');
+                });
+                categoryToggleBtn.textContent = 'Hide All';
+            }
+        }
+
+        async function generatePrep() {
+            // Get resume text based on current mode
+            let resumeText = '';
+            if (isFileMode) {
+                resumeText = uploadedResumeText;
+                if (!resumeText) {
+                    alert('Please upload a resume file first.');
+                    return;
+                }
+            } else {
+                resumeText = document.getElementById('resumeText').value.trim();
+                if (!resumeText) {
+                    alert('Please paste your resume text or switch to file upload mode.');
+                    return;
+                }
+            }
+
+            const jobDesc = document.getElementById('jobDesc').value.trim();
+            const companyName = document.getElementById('companyName').value.trim();
+
+            if (!jobDesc) {
+                alert('Please fill in the job description.');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('prepResults');
+            const generateBtn = document.getElementById('generateBtn');
+            const generateBtnText = document.getElementById('generateBtnText');
+            
+            // Disable button and show loading
+            generateBtn.disabled = true;
+            generateBtnText.innerHTML = '<svg class="w-5 h-5 sm:w-6 sm:h-6 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span id="loadingText">Analyzing...</span>';
+            
+            window.loadingInterval = setInterval(() => {
+                const textEl = document.getElementById('loadingText');
+                if(textEl) {
+                    textEl.textContent = textEl.textContent === 'Analyzing...' ? 'Extracting skills...' : (textEl.textContent === 'Extracting skills...' ? 'Tailoring questions...' : 'Analyzing...');
+                }
+            }, 1500);
+
+            resultsDiv.innerHTML = '<div class="text-center py-12"><div class="spinner"></div><p class="text-cyan-400 mt-4 font-medium animate-pulse">Generating your custom interview guide...</p></div>';
+
+            try {
+                const response = await fetch('/api/interview-prep', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        resume_text: resumeText, 
+                        job_description: jobDesc, 
+                        company_name: companyName
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success && data.prep_data) {
+                    const prep = data.prep_data;
+                    resultsDiv.innerHTML = `
+                        <!-- Control Bar -->
+                        <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-6 mb-8 animate-fade-in">
+                            <div class="flex flex-wrap items-center justify-between gap-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center">
+                                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-lg font-bold text-white">Interview Questions Generated</h3>
+                                        <p class="text-sm text-gray-400">Practice these questions to ace your interview!</p>
+                                    </div>
+                                </div>
+                                <button onclick="toggleAllAnswers()" id="toggleAllBtn" class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold rounded-xl hover:from-green-600 hover:to-emerald-600 transition transform hover:scale-105 shadow-lg shadow-green-500/20">
+                                    <span class="flex items-center gap-2">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                        Show All Answers
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Questions Grid -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                            <!-- Behavioral Questions -->
+                            <div class="bg-gradient-to-br from-blue-600/10 to-cyan-600/10 border border-blue-500/30 rounded-2xl p-8 animate-slide-up">
+                                <div class="flex items-center justify-between mb-6">
+                                    <h3 class="text-2xl font-bold text-blue-400 flex items-center gap-3">
+                                        <span class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">🗣️</span>
+                                        Behavioral Questions
+                                    </h3>
+                                    <button onclick="toggleCategoryAnswers('behavioral')" class="px-3 py-2 text-xs bg-blue-500/20 text-blue-300 rounded-lg hover:bg-blue-500/30 transition font-semibold">
+                                        Toggle All
+                                    </button>
+                                </div>
+                                <div class="space-y-4">
+                                    ${prep.behavioral_questions.map((item, i) => {
+                                        const question = typeof item === 'string' ? item : item.question;
+                                        const answer = typeof item === 'object' && item.answer ? item.answer : '';
+                                        return `
+                                        <div class="bg-slate-800/70 backdrop-blur-sm p-5 rounded-xl border border-slate-700/50 hover:border-blue-500/50 transition">
+                                            <div class="flex items-start gap-3">
+                                                <div class="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                                                    <span class="font-bold text-blue-300 text-sm">${i + 1}</span>
+                                                </div>
+                                                <div class="flex-1">
+                                                    <p class="text-gray-200 font-medium leading-relaxed">${question}</p>
+                                                    ${answer ? `
+                                                        <button onclick="toggleAnswer('behavioral-${i}')" class="mt-3 px-4 py-2 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-semibold inline-flex items-center gap-2">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                                            Show Answer
+                                                        </button>
+                                                        <div id="behavioral-${i}" class="hidden mt-4 pt-4 border-t border-slate-600/50">
+                                                            <div class="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border-l-4 border-green-400 rounded-lg p-4">
+                                                                <p class="text-sm text-green-300 font-bold mb-2 flex items-center gap-2">
+                                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                                                                    Sample Answer
+                                                                </p>
+                                                                <p class="text-gray-300 text-sm leading-relaxed">${answer}</p>
+                                                            </div>
+                                                        </div>
+                                                    ` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Technical Questions -->
+                            <div class="bg-gradient-to-br from-purple-600/10 to-pink-600/10 border border-purple-500/30 rounded-2xl p-8 animate-slide-up">
+                                <div class="flex items-center justify-between mb-6">
+                                    <h3 class="text-2xl font-bold text-purple-400 flex items-center gap-3">
+                                        <span class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">💻</span>
+                                        Technical Questions
+                                    </h3>
+                                    <button onclick="toggleCategoryAnswers('technical')" class="px-3 py-2 text-xs bg-purple-500/20 text-purple-300 rounded-lg hover:bg-purple-500/30 transition font-semibold">
+                                        Toggle All
+                                    </button>
+                                </div>
+                                <div class="space-y-4">
+                                    ${prep.technical_questions.map((item, i) => {
+                                        const question = typeof item === 'string' ? item : item.question;
+                                        const answer = typeof item === 'object' && item.answer ? item.answer : '';
+                                        return `
+                                        <div class="bg-slate-800/70 backdrop-blur-sm p-5 rounded-xl border border-slate-700/50 hover:border-purple-500/50 transition">
+                                            <div class="flex items-start gap-3">
+                                                <div class="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                                                    <span class="font-bold text-purple-300 text-sm">${i + 1}</span>
+                                                </div>
+                                                <div class="flex-1">
+                                                    <p class="text-gray-200 font-medium leading-relaxed">${question}</p>
+                                                    ${answer ? `
+                                                        <button onclick="toggleAnswer('technical-${i}')" class="mt-3 px-4 py-2 text-xs bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-semibold inline-flex items-center gap-2">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                                            Show Answer
+                                                        </button>
+                                                        <div id="technical-${i}" class="hidden mt-4 pt-4 border-t border-slate-600/50">
+                                                            <div class="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border-l-4 border-green-400 rounded-lg p-4">
+                                                                <p class="text-sm text-green-300 font-bold mb-2 flex items-center gap-2">
+                                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                                                                    Sample Answer
+                                                                </p>
+                                                                <p class="text-gray-300 text-sm leading-relaxed">${answer}</p>
+                                                            </div>
+                                                        </div>
+                                                    ` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        </div>
+
+                        ${prep.star_examples && prep.star_examples.length > 0 ? `
+                        <div class="bg-gradient-to-br from-amber-600/10 to-orange-600/10 border border-amber-500/30 rounded-2xl p-8 animate-slide-up mb-8">
+                            <h3 class="text-2xl font-bold text-amber-400 mb-6 flex items-center gap-3">
+                                <span class="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center">⭐</span>
+                                STAR Method Examples
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                ${prep.star_examples.map((example, i) => `
+                                    <div class="bg-slate-800/70 backdrop-blur-sm p-6 rounded-xl border border-slate-700/50 hover:border-amber-500/50 transition">
+                                        <h4 class="font-bold text-amber-300 text-lg mb-4 flex items-center gap-2">
+                                            <span class="w-6 h-6 bg-amber-500/20 rounded flex items-center justify-center text-sm">${i + 1}</span>
+                                            Example ${i + 1}
+                                        </h4>
+                                        <div class="space-y-3">
+                                            <div class="border-l-4 border-blue-400 pl-4">
+                                                <p class="text-xs font-bold text-blue-400 mb-1">SITUATION</p>
+                                                <p class="text-gray-300 text-sm">${example.situation}</p>
+                                            </div>
+                                            <div class="border-l-4 border-cyan-400 pl-4">
+                                                <p class="text-xs font-bold text-cyan-400 mb-1">TASK</p>
+                                                <p class="text-gray-300 text-sm">${example.task}</p>
+                                            </div>
+                                            <div class="border-l-4 border-purple-400 pl-4">
+                                                <p class="text-xs font-bold text-purple-400 mb-1">ACTION</p>
+                                                <p class="text-gray-300 text-sm">${example.action}</p>
+                                            </div>
+                                            <div class="border-l-4 border-green-400 pl-4">
+                                                <p class="text-xs font-bold text-green-400 mb-1">RESULT</p>
+                                                <p class="text-gray-300 text-sm">${example.result}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>` : ''}
+
+                        ${prep.company_specific_tips && prep.company_specific_tips.length > 0 ? `
+                        <div class="bg-gradient-to-br from-teal-600/10 to-cyan-600/10 border border-teal-500/30 rounded-2xl p-8 animate-slide-up">
+                            <h3 class="text-2xl font-bold text-teal-400 mb-6 flex items-center gap-3">
+                                <span class="w-10 h-10 bg-teal-500/20 rounded-lg flex items-center justify-center">🏢</span>
+                                Company-Specific Tips
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                ${prep.company_specific_tips.map(tip => `
+                                    <div class="bg-slate-800/70 backdrop-blur-sm p-4 rounded-xl border border-slate-700/50 flex items-start gap-3">
+                                        <svg class="w-5 h-5 text-teal-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        <span class="text-gray-300 text-sm">${tip}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>` : ''}
+                    `;
+                    clearInterval(window.loadingInterval);
+                    // Smooth scroll to results
+                    setTimeout(() => {
+                        resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 100);
+                } else {
+                    clearInterval(window.loadingInterval);
+                    resultsDiv.innerHTML = '<div class="glass-card p-6 border border-red-500/50 rounded-xl text-center"><p class="text-red-400 font-semibold">Error generating prep materials. Please try again.</p></div>';
+                }
+            } catch (error) {
+                clearInterval(window.loadingInterval);
+                resultsDiv.innerHTML = '<div class="glass-card p-6 border border-red-500/50 rounded-xl text-center"><p class="text-red-400 font-semibold">Error: ' + error.message + '</p></div>';
+            } finally {
+                // Re-enable button
+                generateBtn.disabled = false;
+                generateBtnText.innerHTML = '<svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Generate Interview Questions';
+            }
+        }
+    </script>
+
+    {% include "footer.html" %}
+</body>
+</html>
