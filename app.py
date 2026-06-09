@@ -57,11 +57,12 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'auth.login'
 
-# Initialize Gemini
+# Initialize Gemini — graceful: warns instead of crashing if key missing
 def init_gemini():
     api_key = os.getenv('GEMINI_API_KEY')
     if not api_key:
-        raise ValueError("GEMINI_API_KEY not found in environment variables. Please add it to your .env file.")
+        print("WARNING: GEMINI_API_KEY not set. AI features will be unavailable.")
+        return
     genai.configure(api_key=api_key)
 
 init_gemini()
@@ -147,6 +148,14 @@ def load_user(user_id):
 # Register Blueprints
 from routes.auth import auth_bp
 app.register_blueprint(auth_bp)
+
+# Auto-create DB tables (needed for Vercel cold starts)
+with app.app_context():
+    try:
+        db.create_all()
+    except Exception as e:
+        print(f"DB init warning: {e}")
+
 
 # Helper Functions
 def extract_text_from_pdf(file_path):
