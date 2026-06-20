@@ -9,6 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <style>
         body {
             font-family: 'Poppins', sans-serif;
@@ -477,6 +478,10 @@
     </section>
 
     {% include "footer.html" %}
+
+    <!-- Mobile Sidebar Script -->
+    <script src="{{ url_for('static', filename='mobile-menu.js') }}"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
 
 </body>
 

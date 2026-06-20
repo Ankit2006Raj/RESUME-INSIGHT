@@ -44,6 +44,7 @@
 ### Prerequisites
 - Python 3.8 or higher
 - Google Gemini API key
+- Gmail account (for email authentication)
 
 ### Installation
 
@@ -58,21 +59,118 @@
    pip install -r requirements.txt
    ```
 
-3. **Set up environment variables**
+3. **Configure environment**
    ```bash
-   # Create .env file
-   echo "GEMINI_API_KEY=your_gemini_api_key_here" > .env
+   # Copy example .env file
+   cp .env.example .env
+   
+   # Edit .env with your settings
+   nano .env
+   ```
+   
+   **Required .env variables:**
+   ```env
+   # Gemini API
+   GEMINI_API_KEY=your_gemini_api_key_here
+   
+   # SMTP Email (for authentication)
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USERNAME=your-email@gmail.com
+   SMTP_PASSWORD=your-gmail-app-password
+   SMTP_FROM_EMAIL=your-email@gmail.com
+   
+   # App Configuration
+   SECRET_KEY=your-secret-key
+   APP_BASE_URL=http://127.0.0.1:5000
+   ```
+   
+   **Get Gmail App Password:**
+   1. Enable 2FA: https://myaccount.google.com/security
+   2. Generate App Password: https://myaccount.google.com/apppasswords
+   3. Use the 16-character password in SMTP_PASSWORD
+
+4. **Verify setup**
+   ```bash
+   python verify_setup.py
    ```
 
-4. **Run the application**
+5. **Initialize database**
+   ```bash
+   python init_database.py
+   ```
+
+6. **Run the application**
    ```bash
    python app.py
    ```
 
-5. **Open in browser**
+7. **Open in browser**
    ```
    http://127.0.0.1:5000
    ```
+
+### 🐘 PostgreSQL Setup (Optional - Recommended for Production)
+
+For better performance and scalability, migrate to PostgreSQL:
+
+```bash
+# 1. Get Neon DB connection string from https://neon.tech
+# 2. Add to .env
+DATABASE_URL=postgresql://user:pass@host/db?sslmode=require
+
+# 3. Install PostgreSQL driver
+pip install psycopg2-binary
+
+# 4. Run migration (if you have existing SQLite data)
+python migrate_to_postgres.py
+
+# 5. Or initialize fresh database
+python init_database.py
+```
+
+**📚 See [PostgreSQL Migration Guide](POSTGRES_MIGRATION_GUIDE.md) for detailed instructions**
+
+**⚡ See [Quick Start Guide](QUICK_START_POSTGRES.md) for 5-minute setup**
+
+### ☁️ Cloudinary Setup (Recommended for Production)
+
+For persistent file storage on Vercel and other serverless platforms:
+
+```bash
+# 1. Sign up at https://cloudinary.com (Free!)
+# 2. Get your credentials from dashboard
+# 3. Add to .env
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+
+# 4. Files will automatically be stored in Cloudinary
+```
+
+**Benefits:**
+- ✅ Persistent storage (files won't disappear on Vercel)
+- ✅ Fast CDN delivery globally
+- ✅ 25 GB free storage
+- ✅ Automatic file cleanup
+- ✅ Zero infrastructure management
+
+**📚 Setup Guides:**
+- ⚡ [5-Minute Quick Start](CLOUDINARY_QUICK_START.md)
+- 📖 [Complete Setup Guide](CLOUDINARY_SETUP.md)
+- 🔄 [Database Migration](DATABASE_MIGRATION.md)
+
+### 🧪 Test Authentication
+
+```bash
+# Run comprehensive authentication tests
+python test_auth_flow.py
+```
+
+**Quick Guides:**
+- 📖 [Complete Setup Guide](QUICKSTART.md)
+- 🔐 [Authentication Guide](AUTHENTICATION_COMPLETE_GUIDE.md)
+- ⚙️ [Configuration Details](.env.example)
 
 ## 🎯 How to Use
 
@@ -104,7 +202,8 @@
 ### Backend
 - **Flask** - Web framework
 - **SQLAlchemy** - Database ORM
-- **Google ResumeInsight** - AI analysis engine
+- **Google Gemini** - AI analysis engine
+- **Cloudinary** - Cloud file storage (optional)
 - **ReportLab** - PDF generation
 - **OpenPyXL** - Excel export
 
@@ -115,7 +214,8 @@
 - **Glass-morphism Design** - Modern UI aesthetics
 
 ### Database
-- **SQLite** - Default database (easily configurable)
+- **SQLite** - Default for local development
+- **PostgreSQL** - Production-ready with Neon DB support
 - **User Management** - Secure authentication
 - **Analysis History** - Track all analyses
 - **Skill Tracking** - Monitor progress
@@ -143,9 +243,19 @@
 
 ### Environment Variables
 ```env
+# AI API
 GEMINI_API_KEY=your_gemini_api_key
+
+# Security
 SECRET_KEY=your_secret_key
-DATABASE_URL=sqlite:///resumeinsight.db
+
+# Database (choose one)
+# PostgreSQL (production)
+DATABASE_URL=postgresql://user:pass@host/db?sslmode=require
+# SQLite (development - used if DATABASE_URL not set)
+# DATABASE_URL=
+
+# Upload limits
 MAX_CONTENT_LENGTH=52428800  # 50MB
 ```
 

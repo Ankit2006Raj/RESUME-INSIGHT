@@ -1,0 +1,55 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Instance and database files
+instance/
+*.db
+*.db-journal
+
+# Uploads and temp files
+temp_uploads/
+uploads/
+
+# Test and migration files
+test_*.py
+*_test.py
+migrate_to_postgres.py
+test_database_connection.py
+verify_setup.py
+init_database.py
+
+# Backup filespsql 'postgresql://neondb_owner:npg_cZTIzSAvpW18@ep-rapid-bonus-ao1zngz3-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require'
+backups/
+*.backup
+*.bak
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+
+# Environment files (Vercel manages these)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+
+# Other
+.python-version

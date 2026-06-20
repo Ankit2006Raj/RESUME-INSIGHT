@@ -1,12 +1,3 @@
-# ResumeInsight - Python Flask Application
-
-# Environment variables
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
 # Python
 __pycache__/
 *.py[cod]
@@ -25,49 +16,25 @@ parts/
 sdist/
 var/
 wheels/
-pip-wheel-metadata/
-share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-MANIFEST
 
-# PyInstaller
-*.manifest
-*.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
+# Virtual Environment
+venv/
+env/
+ENV/
 
 # Flask
 instance/
 .webassets-cache
 
-# Environments
+# Environment variables
 .env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+.env.local
+.env.*.local
 
-# IDE
+# IDEs
 .vscode/
 .idea/
 *.swp
@@ -76,35 +43,19 @@ venv.bak/
 
 # OS
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
 
-# Temporary files
+# Uploads
 temp_uploads/
-*.tmp
-*.temp
-
-# Database
-*.db
-*.sqlite
-*.sqlite3
+uploads/
 
 # Logs
 *.log
-logs/
 
-# Backup files
-*.bak
-*.backup
+# Database backups
+backups/
+*.db.backup
+*.sql
 
-# Node modules (if any)
-node_modules/
-
-# Package files
-*.tar.gz
-*.zip
+# Vercel
 .vercel

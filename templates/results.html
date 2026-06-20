@@ -178,26 +178,209 @@
                 </div>
             </div>
 
-            <!-- 6. Quick Actions -->
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-6 shadow-lg animate-slide-up">
-                <h3 class="text-white font-bold text-lg mb-4">🚀 What's Next?</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <a href="/upload" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-semibold py-3 px-4 rounded-xl transition text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        Enhance Resume
-                    </a>
-                    <a href="/upload" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-semibold py-3 px-4 rounded-xl transition text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        Cover Letter
-                    </a>
-                    <a href="/interview-prep" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-semibold py-3 px-4 rounded-xl transition text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                        Interview Prep
-                    </a>
-                    <a href="/job-tracker" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-semibold py-3 px-4 rounded-xl transition text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                        Track Application
-                    </a>
+            <!-- 6. Learning Path & Skill Development -->
+            <div class="bg-gradient-to-br from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-2xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-black text-indigo-900 flex items-center gap-2">
+                            <span class="text-2xl">🎓</span>
+                            Learning Path & Skill Development
+                        </h3>
+                        <p class="text-sm text-indigo-600 mt-1">Curated courses to bridge your skill gaps</p>
+                    </div>
+                    <div class="hidden sm:flex items-center gap-2 bg-white/60 px-3 py-1.5 rounded-lg">
+                        <span class="text-xs font-semibold text-indigo-700" id="courseCount">0 courses</span>
+                    </div>
+                </div>
+
+                <!-- Course recommendations will be populated here -->
+                <div id="learningPathContainer" class="space-y-4">
+                    <div class="text-center py-8 text-indigo-400">
+                        <svg class="w-12 h-12 mx-auto mb-3 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                        <p class="text-sm font-medium">Loading course recommendations...</p>
+                    </div>
+                </div>
+
+                <div id="noCoursesMessage" class="hidden text-center py-6 text-indigo-600">
+                    <span class="text-4xl mb-2 block">🎉</span>
+                    <p class="text-sm font-semibold">Great! You have all the required skills.</p>
+                </div>
+            </div>
+
+            <!-- 7. ATS Optimization & Resume Enhancement Module (Premium) -->
+            <div class="space-y-6">
+                <!-- ATS Dashboard Header -->
+                <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 rounded-2xl p-6 shadow-xl text-white">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="text-3xl">🎯</span>
+                                <h3 class="text-2xl font-black">ATS Optimization & Resume Enhancement</h3>
+                            </div>
+                            <p class="text-emerald-50 text-sm">Premium AI-Powered Analysis - Enterprise Level Insights</p>
+                        </div>
+                        <div class="hidden lg:flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-xl border border-white/30">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                            </svg>
+                            <span class="text-sm font-bold">Premium Feature</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ATS Score Dashboard -->
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                    <!-- Overall ATS Score -->
+                    <div class="lg:col-span-1 bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-2xl p-6 shadow-lg">
+                        <div class="text-center">
+                            <div class="relative inline-flex items-center justify-center mb-4">
+                                <svg class="w-32 h-32 transform -rotate-90">
+                                    <circle cx="64" cy="64" r="56" stroke="#d1fae5" stroke-width="8" fill="none"/>
+                                    <circle id="atsScoreCircle" cx="64" cy="64" r="56" stroke="#10b981" stroke-width="8" fill="none" 
+                                            stroke-dasharray="351.86" stroke-dashoffset="351.86" stroke-linecap="round"
+                                            class="transition-all duration-1000 ease-out"/>
+                                </svg>
+                                <div class="absolute text-center">
+                                    <div id="atsScoreValue" class="text-4xl font-black text-emerald-600">0</div>
+                                    <div class="text-xs font-bold text-emerald-500">ATS Score</div>
+                                </div>
+                            </div>
+                            <div id="atsScoreLabel" class="text-sm font-bold text-emerald-700 mb-2">Calculating...</div>
+                            <div class="text-xs text-slate-600">Applicant Tracking System Compatibility</div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Cards -->
+                    <div class="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        <div class="bg-white border-2 border-blue-100 rounded-xl p-4 hover:shadow-lg transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div id="keywordMatch" class="text-2xl font-black text-blue-600">0%</div>
+                                    <div class="text-xs font-semibold text-slate-600">Keyword Match</div>
+                                </div>
+                            </div>
+                            <div class="w-full bg-blue-100 rounded-full h-2 mt-2">
+                                <div id="keywordMatchBar" class="bg-blue-600 h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border-2 border-purple-100 rounded-xl p-4 hover:shadow-lg transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div id="contentQuality" class="text-2xl font-black text-purple-600">0%</div>
+                                    <div class="text-xs font-semibold text-slate-600">Content Quality</div>
+                                </div>
+                            </div>
+                            <div class="w-full bg-purple-100 rounded-full h-2 mt-2">
+                                <div id="contentQualityBar" class="bg-purple-600 h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border-2 border-pink-100 rounded-xl p-4 hover:shadow-lg transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div id="formattingScore" class="text-2xl font-black text-pink-600">0%</div>
+                                    <div class="text-xs font-semibold text-slate-600">Formatting</div>
+                                </div>
+                            </div>
+                            <div class="w-full bg-pink-100 rounded-full h-2 mt-2">
+                                <div id="formattingBar" class="bg-pink-600 h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border-2 border-amber-100 rounded-xl p-4 hover:shadow-lg transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div id="achievementDensity" class="text-2xl font-black text-amber-600">0%</div>
+                                    <div class="text-xs font-semibold text-slate-600">Achievement Density</div>
+                                </div>
+                            </div>
+                            <div class="w-full bg-amber-100 rounded-full h-2 mt-2">
+                                <div id="achievementBar" class="bg-amber-600 h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border-2 border-cyan-100 rounded-xl p-4 hover:shadow-lg transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div id="skillsCoverage" class="text-2xl font-black text-cyan-600">0%</div>
+                                    <div class="text-xs font-semibold text-slate-600">Skills Coverage</div>
+                                </div>
+                            </div>
+                            <div class="w-full bg-cyan-100 rounded-full h-2 mt-2">
+                                <div id="skillsBar" class="bg-cyan-600 h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border-2 border-indigo-100 rounded-xl p-4 hover:shadow-lg transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div id="recruiterReadiness" class="text-2xl font-black text-indigo-600">0%</div>
+                                    <div class="text-xs font-semibold text-slate-600">Recruiter Ready</div>
+                                </div>
+                            </div>
+                            <div class="w-full bg-indigo-100 rounded-full h-2 mt-2">
+                                <div id="recruiterBar" class="bg-indigo-600 h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recruiter Perspective Panel -->
+                <div id="recruiterPerspectivePanel" class="bg-gradient-to-br from-slate-50 to-blue-50 border-2 border-blue-200 rounded-2xl p-6 shadow-lg">
+                    <!-- Content will be populated by JS -->
+                </div>
+
+                <!-- ATS Optimization Recommendations -->
+                <div id="atsRecommendations" class="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-lg">
+                    <!-- Content will be populated by JS -->
+                </div>
+
+                <!-- Resume Enhancement Suggestions -->
+                <div id="resumeEnhancements" class="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-lg">
+                    <!-- Content will be populated by JS -->
+                </div>
+
+                <!-- Keyword Analysis -->
+                <div id="keywordAnalysis" class="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-lg">
+                    <!-- Content will be populated by JS -->
+                </div>
+
+                <!-- Original vs Enhanced Comparison -->
+                <div id="comparisonSection" class="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-lg">
+                    <!-- Content will be populated by JS -->
                 </div>
             </div>
 
@@ -324,7 +507,201 @@
             analysis.missing_skills,
             'bg-red-100', 'text-red-700'
         )
+
+        // Learning Path & Skill Development
+        generateLearningPath(analysis.missing_skills || [])
+        
+        // ATS Optimization & Resume Enhancement
+        generateATSAnalysis(analysis)
     })
+
+    // Course recommendation logic
+    function generateLearningPath(missingSkills) {
+        const container = document.getElementById('learningPathContainer')
+        const noCoursesMsg = document.getElementById('noCoursesMessage')
+        const courseCountEl = document.getElementById('courseCount')
+
+        if (!missingSkills || missingSkills.length === 0) {
+            container.innerHTML = ''
+            noCoursesMsg.classList.remove('hidden')
+            courseCountEl.textContent = '0 courses'
+            return
+        }
+
+        noCoursesMsg.classList.add('hidden')
+        container.innerHTML = ''
+
+        // Course platforms with their data
+        const platforms = {
+            coursera: {
+                name: 'Coursera',
+                icon: '🎓',
+                color: 'blue',
+                bgClass: 'bg-blue-50',
+                borderClass: 'border-blue-200',
+                textClass: 'text-blue-700',
+                buttonClass: 'bg-blue-600 hover:bg-blue-700',
+                url: (skill) => `https://www.coursera.org/search?query=${encodeURIComponent(skill)}`
+            },
+            udemy: {
+                name: 'Udemy',
+                icon: '📚',
+                color: 'purple',
+                bgClass: 'bg-purple-50',
+                borderClass: 'border-purple-200',
+                textClass: 'text-purple-700',
+                buttonClass: 'bg-purple-600 hover:bg-purple-700',
+                url: (skill) => `https://www.udemy.com/courses/search/?q=${encodeURIComponent(skill)}`
+            },
+            youtube: {
+                name: 'YouTube',
+                icon: '▶️',
+                color: 'red',
+                bgClass: 'bg-red-50',
+                borderClass: 'border-red-200',
+                textClass: 'text-red-700',
+                buttonClass: 'bg-red-600 hover:bg-red-700',
+                url: (skill) => `https://www.youtube.com/results?search_query=${encodeURIComponent(skill + ' tutorial')}`
+            },
+            edx: {
+                name: 'edX',
+                icon: '🏛️',
+                color: 'indigo',
+                bgClass: 'bg-indigo-50',
+                borderClass: 'border-indigo-200',
+                textClass: 'text-indigo-700',
+                buttonClass: 'bg-indigo-600 hover:bg-indigo-700',
+                url: (skill) => `https://www.edx.org/search?q=${encodeURIComponent(skill)}`
+            },
+            linkedin: {
+                name: 'LinkedIn Learning',
+                icon: '💼',
+                color: 'cyan',
+                bgClass: 'bg-cyan-50',
+                borderClass: 'border-cyan-200',
+                textClass: 'text-cyan-700',
+                buttonClass: 'bg-cyan-600 hover:bg-cyan-700',
+                url: (skill) => `https://www.linkedin.com/learning/search?keywords=${encodeURIComponent(skill)}`
+            },
+            pluralsight: {
+                name: 'Pluralsight',
+                icon: '🔷',
+                color: 'pink',
+                bgClass: 'bg-pink-50',
+                borderClass: 'border-pink-200',
+                textClass: 'text-pink-700',
+                buttonClass: 'bg-pink-600 hover:bg-pink-700',
+                url: (skill) => `https://www.pluralsight.com/search?q=${encodeURIComponent(skill)}`
+            }
+        }
+
+        // Skill descriptions database
+        const skillDescriptions = {
+            'Python': 'Essential programming language for backend, data science, AI, and automation',
+            'JavaScript': 'Core language for web development, frontend and backend (Node.js)',
+            'TypeScript': 'JavaScript with static typing for large-scale applications',
+            'React': 'Popular JavaScript library for building interactive user interfaces',
+            'Angular': 'Comprehensive framework for building dynamic web applications',
+            'Vue': 'Progressive JavaScript framework for building user interfaces',
+            'Node.js': 'JavaScript runtime for building scalable server-side applications',
+            'Java': 'Enterprise-grade programming language for backend and Android development',
+            'C++': 'High-performance language for systems programming and game development',
+            'C#': 'Microsoft\'s language for .NET applications and game development',
+            'SQL': 'Database query language essential for data manipulation',
+            'MongoDB': 'Popular NoSQL database for modern applications',
+            'PostgreSQL': 'Advanced open-source relational database',
+            'MySQL': 'Widely-used open-source relational database',
+            'Docker': 'Containerization platform for consistent development and deployment',
+            'Kubernetes': 'Container orchestration system for automating deployment',
+            'AWS': 'Leading cloud platform with comprehensive services',
+            'Azure': 'Microsoft\'s cloud computing platform',
+            'GCP': 'Google Cloud Platform for scalable cloud services',
+            'Git': 'Version control system essential for collaboration',
+            'Machine Learning': 'AI techniques for building intelligent systems',
+            'Deep Learning': 'Advanced neural networks for complex AI tasks',
+            'Data Analysis': 'Extracting insights from data using statistical methods',
+            'REST API': 'Architecture for building web services',
+            'GraphQL': 'Query language for APIs with flexible data fetching',
+            'Redux': 'State management library for JavaScript applications',
+            'Django': 'High-level Python web framework',
+            'Flask': 'Lightweight Python web framework',
+            'Spring Boot': 'Java framework for building microservices',
+            'Express': 'Minimal Node.js web application framework'
+        }
+
+        // Priority levels
+        const priorities = ['Critical', 'High', 'Important', 'Recommended', 'Beneficial']
+        const durations = ['2-4 weeks', '1-2 months', '3-6 weeks', '1-3 months', '2-3 weeks', '4-6 weeks']
+
+        let courseHTML = ''
+        let totalCourses = 0
+
+        missingSkills.forEach((skill, index) => {
+            const priority = priorities[index % priorities.length]
+            const duration = durations[index % durations.length]
+            const description = skillDescriptions[skill] || `High-demand skill valued in modern tech environments`
+
+            // Priority badge colors
+            const priorityColors = {
+                'Critical': 'bg-red-100 text-red-700 border-red-300',
+                'High': 'bg-orange-100 text-orange-700 border-orange-300',
+                'Important': 'bg-yellow-100 text-yellow-700 border-yellow-300',
+                'Recommended': 'bg-blue-100 text-blue-700 border-blue-300',
+                'Beneficial': 'bg-green-100 text-green-700 border-green-300'
+            }
+
+            courseHTML += `
+                <div class="bg-white border-2 border-slate-200 rounded-xl p-5 hover:shadow-lg transition-all duration-300 animate-slide-up" style="animation-delay: ${index * 0.1}s">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex-1">
+                            <h4 class="text-lg font-bold text-slate-900 mb-2">${skill}</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-3">${description}</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-3 py-1 ${priorityColors[priority]} text-xs font-bold rounded-full border">
+                                    ${priority} Priority
+                                </span>
+                                <span class="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    ${duration}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-200 pt-4">
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                            📖 Learn on Multiple Platforms
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            ${Object.entries(platforms).map(([key, platform]) => {
+                                totalCourses++
+                                return `
+                                    <a href="${platform.url(skill)}" target="_blank" 
+                                       class="group ${platform.bgClass} ${platform.borderClass} border-2 rounded-lg px-3 py-2.5 text-center hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                                        <div class="text-xl mb-1">${platform.icon}</div>
+                                        <div class="${platform.textClass} text-xs font-bold group-hover:underline">
+                                            ${platform.name}
+                                        </div>
+                                    </a>
+                                `
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `
+        })
+
+        container.innerHTML = courseHTML
+        courseCountEl.textContent = `${totalCourses} courses`
+    }
     </script>
+    
+    <!-- ATS Enhancement Module -->
+    <script src="{{ url_for('static', filename='ats-enhancement.js') }}"></script>
+    
+    <!-- Mobile Menu Script -->
+    <script src="{{ url_for('static', filename='mobile-menu.js') }}"></script>
 </body>
 </html>

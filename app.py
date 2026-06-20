@@ -28,6 +28,17 @@ from io import BytesIO
 from collections import Counter
 import statistics
 from dotenv import load_dotenv
+import sys
+
+# Import Cloudinary helper
+from utils.cloudinary_helper import (
+    init_cloudinary, 
+    upload_resume_to_cloudinary, 
+    download_resume_from_cloudinary,
+    delete_resume_from_cloudinary,
+    cleanup_old_cloudinary_resumes,
+    is_cloudinary_configured
+)
 
 # Load environment variables
 load_dotenv()
@@ -37,25 +48,47 @@ CORS(app)
 
 # Configuration — use /tmp on Vercel (read-only filesystem), local otherwise
 IS_VERCEL = os.environ.get('VERCEL') == '1'
-UPLOAD_DIR = '/tmp/resume_uploads' if IS_VERCEL else 'temp_uploads'
-DB_PATH = '/tmp/resume_analyzer.db' if IS_VERCEL else 'instance/resume_analyzer.db'
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+UPLOAD_DIR = '/tmp/resume_uploads' if IS_VERCEL else os.path.join(BASE_DIR, 'temp_uploads')
+
+# Database configuration with PostgreSQL support
+DATABASE_URL = os.environ.get('DATABASE_URL')
+
+if DATABASE_URL:
+    # Use PostgreSQL (Neon DB or other PostgreSQL instance)
+    # Handle both postgres:// and postgresql:// schemes
+    if DATABASE_URL.startswith('postgres://'):
+        DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
+    app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
+    print("✓ Using PostgreSQL database")
+else:
+    # Fallback to SQLite for local development
+    DB_PATH = '/tmp/resume_analyzer.db' if IS_VERCEL else os.path.join(BASE_DIR, 'instance', 'resume_analyzer.db')
+    app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    print("✓ Using SQLite database (local development)")
 
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-me-in-production-please')
-app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 app.config['UPLOAD_FOLDER'] = UPLOAD_DIR
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
+}
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
 # Initialize extensions
 from database import db
 db.init_app(app)
 
 # Initialize Flask-Login
-from flask_login import LoginManager
+from flask_login import LoginManager, login_required, current_user
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'auth.login'
+login_manager.login_message = 'Please log in to access this feature.'
+login_manager.login_message_category = 'info'
 
 # Initialize Gemini — graceful: warns instead of crashing if key missing
 def init_gemini():
@@ -67,12 +100,26 @@ def init_gemini():
 
 init_gemini()
 
+# Initialize Cloudinary
+if is_cloudinary_configured():
+    init_cloudinary()
+    print("✓ Cloudinary initialized for file storage")
+else:
+    print("WARNING: Cloudinary not configured. Files will be stored locally (not recommended for production).")
+
 # Database Models
 class Resume(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     filename = db.Column(db.String(200), nullable=False)
     text_content = db.Column(db.Text)
+    
+    # Cloudinary storage fields
+    cloudinary_public_id = db.Column(db.String(500))  # Cloudinary public_id
+    cloudinary_url = db.Column(db.String(500))  # Cloudinary secure URL
+    file_size = db.Column(db.Integer)  # File size in bytes
+    file_format = db.Column(db.String(10))  # pdf, docx, txt
+    
     version = db.Column(db.Integer, default=1)
     version_name = db.Column(db.String(100))
     parent_resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
@@ -81,7 +128,7 @@ class Resume(db.Model):
 
 class Analysis(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
     job_title = db.Column(db.String(200))
     company = db.Column(db.String(200))
@@ -92,7 +139,7 @@ class Analysis(db.Model):
 
 class SkillTracker(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     skill_name = db.Column(db.String(100))
     proficiency_level = db.Column(db.String(20))
     score = db.Column(db.Float)
@@ -100,7 +147,7 @@ class SkillTracker(db.Model):
 
 class JobApplication(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     company = db.Column(db.String(200))
     job_title = db.Column(db.String(200))
     job_url = db.Column(db.String(500))
@@ -120,7 +167,7 @@ class ResumeTemplate(db.Model):
 
 class LinkedInProfile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), default=1)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     profile_data = db.Column(db.JSON)
     headline = db.Column(db.String(200))
     summary = db.Column(db.Text)
@@ -234,42 +281,157 @@ def analyze_resume_with_gemini(resume_text, job_description, language='English')
     try:
         print(f"DEBUG - Starting analysis with resume length: {len(resume_text)}, job desc length: {len(job_description)}")
         model = genai.GenerativeModel('gemini-2.5-flash')
-        
-        prompt = f"""Analyze this resume against the job description in {language}. Provide detailed analysis in JSON format.
 
-RESUME:
-{resume_text[:3000]}
+        prompt = f"""You are an elite career consultant and ATS expert with 15+ years of experience. Conduct an EXHAUSTIVE, deeply detailed analysis of this resume against the job description in {language}. Your analysis must be comprehensive enough to fill 3-4 pages of professional feedback — be highly specific and reference actual content from the resume.
 
-JOB DESCRIPTION:
-{job_description[:2000]}
+RESUME (FULL CONTENT):
+{resume_text[:15000]}
 
-IMPORTANT: Extract ALL technical skills, soft skills, and tools from BOTH the resume and job description. Compare them carefully.
+JOB DESCRIPTION (FULL CONTENT):
+{job_description[:5000]}
 
-Respond ONLY with valid JSON (no markdown, no code blocks, no explanations):
+INSTRUCTIONS:
+- Read every single line of the resume carefully
+- Analyze each section independently AND holistically
+- Be extremely specific — reference actual content from the resume (job titles, companies, achievements, skills)
+- Provide actionable, personalized feedback
+- Identify both what IS present and what is MISSING
+
+Respond ONLY with valid JSON (no markdown, no code blocks). Use this exact structure:
 {{
-    "overall_score": <0-100>,
-    "skill_match": <0-100>,
-    "experience_fit": <0-100>,
-    "ats_score": <0-100>,
-    "matched_skills": [<list of skills found in BOTH resume AND job description - minimum 5 skills>],
-    "missing_skills": [<list of skills in job description but NOT in resume - minimum 3 skills>],
-    "strengths": [<list of 4-5 specific key strengths with details>],
-    "gaps": [<list of 4-5 specific areas for improvement>],
-    "summary": "<comprehensive 3-4 sentence summary highlighting key findings>",
-    "suggestions": [<list of 5-6 actionable, specific suggestions for improvement>],
-    "keywords": [<list of 10+ important keywords from job description>],
-    "certifications_found": [<list of certifications mentioned>],
-    "ats_readability": "<brief readability assessment>",
-    "cover_letter_summary": "<brief cover letter idea>"
+    "overall_score": <0-100 integer>,
+    "skill_match": <0-100 integer>,
+    "experience_fit": <0-100 integer>,
+    "ats_score": <0-100 integer>,
+    "formatting_score": <0-100 integer>,
+    "industry_fit_score": <0-100 integer>,
+    "communication_score": <0-100 integer>,
+    "leadership_score": <0-100 integer>,
+
+    "matched_skills": ["<skill found in BOTH resume AND JD — minimum 8 items>"],
+    "missing_skills": ["<skill in JD but NOT in resume — minimum 5 items>"],
+    "bonus_skills": ["<impressive skills in resume not required by JD>"],
+    "keywords": ["<15+ ATS-critical keywords from the job description>"],
+    "certifications_found": ["<certifications/credentials mentioned in resume>"],
+    "certifications_recommended": ["<3-5 certs that would strengthen this application>"],
+
+    "summary": "<Comprehensive 6-8 sentence executive summary: overall profile, match quality, standout qualities, key gaps, and final recommendation. Reference actual resume content.>",
+
+    "strengths": [
+        "<Strength 1 — very specific, reference actual resume content, explain WHY it matters for this role>",
+        "<Strength 2 — same level of detail>",
+        "<Strength 3>",
+        "<Strength 4>",
+        "<Strength 5>",
+        "<Strength 6>"
+    ],
+
+    "gaps": [
+        "<Gap 1 — specific missing element, WHY it matters, HOW to address it>",
+        "<Gap 2>",
+        "<Gap 3>",
+        "<Gap 4>",
+        "<Gap 5>"
+    ],
+
+    "suggestions": [
+        "<Suggestion 1 — extremely specific, actionable, include example wording where possible>",
+        "<Suggestion 2>",
+        "<Suggestion 3>",
+        "<Suggestion 4>",
+        "<Suggestion 5>",
+        "<Suggestion 6>",
+        "<Suggestion 7>"
+    ],
+
+    "section_feedback": {{
+        "contact_info": "<Detailed feedback on contact section: completeness, professionalism, LinkedIn, portfolio, location>",
+        "summary_or_objective": "<Feedback on professional summary/objective: tailored to role, keyword-rich, compelling, right length?>",
+        "experience": "<Detailed feedback on work experience: bullet quality, action verbs, quantified achievements, relevance, timeline, gaps>",
+        "education": "<Feedback on education: relevance, completeness, GPA, coursework, honors>",
+        "skills": "<Feedback on skills section: organization, completeness, match with JD, avoidance of fluff>",
+        "projects": "<Feedback on projects section if present, or recommendation to add one>",
+        "certifications": "<Feedback on certifications section>",
+        "volunteer_or_extra": "<Feedback on volunteer work, publications, or additional sections>"
+    }},
+
+    "experience_analysis": {{
+        "total_years_estimated": "<estimated total years of relevant experience>",
+        "career_progression": "<analysis of upward mobility, promotions, trajectory>",
+        "industry_alignment": "<how well past industries align with target role>",
+        "achievement_quality": "<are achievements quantified and impactful?>",
+        "action_verb_usage": "<assessment of action verb strength and variety>",
+        "bullet_point_quality": "<overall bullet quality: results-oriented vs task descriptions>",
+        "top_achievements": ["<most impressive achievement 1 from resume>", "<achievement 2>", "<achievement 3>"]
+    }},
+
+    "ats_analysis": {{
+        "ats_readability": "<will ATS parse this correctly? font issues, tables, graphics, header/footer issues?>",
+        "keyword_density": "<are job-critical keywords present and used naturally?>",
+        "format_compatibility": "<is format ATS-friendly — no columns, text boxes, images?>",
+        "file_format_recommendation": "<PDF vs DOCX recommendation>",
+        "section_headers": "<are section headers standard and ATS-recognizable?>",
+        "missing_ats_keywords": ["<missing keyword 1>", "<missing keyword 2>", "<missing keyword 3>", "<missing keyword 4>", "<missing keyword 5>"]
+    }},
+
+    "impact_improvements": [
+        {{"original": "<weak bullet/phrase from resume>", "improved": "<rewritten with stronger action verb, quantified result, impact>"}},
+        {{"original": "<weak bullet>", "improved": "<improved version>"}},
+        {{"original": "<weak bullet>", "improved": "<improved version>"}},
+        {{"original": "<weak bullet>", "improved": "<improved version>"}}
+    ],
+
+    "red_flags": [
+        "<Red flag 1: employment gaps, job hopping, vague descriptions, buzzword overuse, typos, inconsistencies — be specific>",
+        "<Red flag 2>",
+        "<Red flag 3>"
+    ],
+
+    "quick_wins": [
+        "<Quick win 1: small change for immediate improvement>",
+        "<Quick win 2>",
+        "<Quick win 3>",
+        "<Quick win 4>",
+        "<Quick win 5>"
+    ],
+
+    "tailoring_tips": [
+        "<Specific tip 1 for tailoring resume to THIS exact job description>",
+        "<Tailoring tip 2>",
+        "<Tailoring tip 3>",
+        "<Tailoring tip 4>"
+    ],
+
+    "cover_letter_summary": "<Detailed cover letter opening paragraph — personalized, compelling, references specific JD requirements and matching strengths>",
+    "ats_readability": "<brief one-line ATS readability note for backward compatibility>",
+
+    "interview_likely_questions": [
+        "<Question interviewer will likely ask based on resume gaps or JD emphasis 1>",
+        "<Question 2>",
+        "<Question 3>",
+        "<Question 4>",
+        "<Question 5>"
+    ],
+
+    "hiring_manager_first_impression": "<Honest, candid assessment of the immediate impression this resume makes in the first 6 seconds a hiring manager spends on it>",
+
+    "competitor_benchmark": "<How does this candidate compare to other applicants? What makes them stand out or blend in?>",
+
+    "final_verdict": "<3-4 sentence final verdict: Should they apply? Realistic chance? What ONE thing would most increase their chances?>"
 }}
 
-CRITICAL: Ensure matched_skills and missing_skills arrays are populated with actual skill names, not empty."""
+CRITICAL RULES:
+- ALL arrays must contain actual content — never leave arrays empty
+- ALL string fields must be detailed, never one-liners
+- Reference SPECIFIC content from the resume (job titles, company names, skills, achievements)
+- matched_skills and missing_skills must list actual skill names, not descriptions
+- The analysis should feel like a professional career coach who read every single word"""
 
         print("DEBUG - Sending request to Gemini API...")
         response = model.generate_content(prompt)
         text = response.text.strip()
-        print(f"DEBUG - Received response: {text[:200]}...")
-        
+        print(f"DEBUG - Received response length: {len(text)} chars")
+
         if text.startswith('```'):
             json_match = re.search(r'\{.*\}', text, re.DOTALL)
             if json_match:
@@ -278,20 +440,20 @@ CRITICAL: Ensure matched_skills and missing_skills arrays are populated with act
                 analysis = json.loads(text.split('```')[1].split('```')[0])
         else:
             analysis = json.loads(text)
-        
+
         # Fallback: Extract skills if Gemini didn't provide them
         if not analysis.get('matched_skills') or len(analysis.get('matched_skills', [])) == 0:
             print("DEBUG - Extracting skills manually as fallback...")
             analysis['matched_skills'] = extract_skills_fallback(resume_text, job_description, matched=True)
-        
+
         if not analysis.get('missing_skills') or len(analysis.get('missing_skills', [])) == 0:
             print("DEBUG - Extracting missing skills manually as fallback...")
             analysis['missing_skills'] = extract_skills_fallback(resume_text, job_description, matched=False)
-        
-        print(f"DEBUG - Analysis parsed successfully. Matched: {len(analysis.get('matched_skills', []))}, Missing: {len(analysis.get('missing_skills', []))}")
+
+        print(f"DEBUG - Analysis complete. Matched: {len(analysis.get('matched_skills', []))}, Missing: {len(analysis.get('missing_skills', []))}")
         return analysis
     except json.JSONDecodeError as e:
-        print(f"JSON Error: {e}, Response: {text}")
+        print(f"JSON Error: {e}, Response: {text[:500]}")
         return None
     except Exception as e:
         print(f"Gemini API Error: {str(e)}")
@@ -360,6 +522,18 @@ Respond ONLY with a valid, parseable JSON object matching exactly this structure
         print(f"Roadmap AI Error: {e}")
         return None
 
+def parse_json_response(text, fallback=None):
+    """Parse JSON from Gemini API response, stripping markdown code fences if present."""
+    text = text.strip()
+    if text.startswith('```'):
+        json_match = re.search(r'\{.*\}', text, re.DOTALL)
+        if json_match:
+            return json.loads(json_match.group())
+        # strip the ```json / ``` fences
+        text = re.sub(r'^```[a-z]*\n?', '', text)
+        text = re.sub(r'```$', '', text).strip()
+    return json.loads(text)
+
 def generate_mock_interview_questions(resume_text, job_description, count=5):
     try:
         model = genai.GenerativeModel('gemini-2.5-flash')
@@ -374,14 +548,7 @@ JOB DESCRIPTION:
 Respond ONLY with JSON:
 {{"questions": ["question1", "question2", ...]}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{{.*"questions".*\}}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"questions": []}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"questions": [], "error": str(e)}
 
@@ -399,14 +566,7 @@ JOB DESCRIPTION:
 Respond ONLY with JSON:
 {{"skills_to_learn": ["skill1", "skill2"], "resources": ["resource1", "resource2"], "timeline_weeks": 12}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"skills_to_learn": [], "resources": []}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"skills_to_learn": [], "resources": []}
 
@@ -421,14 +581,7 @@ RESUME:
 Respond ONLY with JSON:
 {{"next_roles": ["role1", "role2"], "growth_areas": ["area1", "area2"], "salary_range": "$100k-$150k"}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"next_roles": [], "growth_areas": []}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"next_roles": [], "growth_areas": []}
 
@@ -446,14 +599,7 @@ JOB DESCRIPTION:
 Respond ONLY with JSON:
 {{"ats_score": 85, "passed_screening": true, "missing_keywords": ["keyword1"], "formatting_issues": ["issue1"]}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"ats_score": 0, "passed_screening": False}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"ats_score": 0, "passed_screening": False}
 
@@ -468,14 +614,7 @@ RESUME:
 Respond ONLY with JSON:
 {{"design_score": 75, "readability_score": 80, "improvements": ["improvement1"], "formatting_suggestions": ["suggestion1"]}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"design_score": 0, "readability_score": 0, "improvements": []}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"design_score": 0, "readability_score": 0, "improvements": []}
 
@@ -491,14 +630,7 @@ JOB DESCRIPTION:
 Respond ONLY with JSON:
 {{"required_skills": ["skill1", "skill2"], "technical_keywords": ["keyword1"], "soft_skills": ["skill1"], "certifications": ["cert1"], "tools": ["tool1"]}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"required_skills": [], "technical_keywords": [], "soft_skills": [], "certifications": [], "tools": []}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"required_skills": [], "technical_keywords": [], "soft_skills": [], "certifications": [], "tools": []}
 
@@ -517,14 +649,7 @@ JOB DESCRIPTION:
 Respond ONLY with JSON:
 {{"missing_keywords": ["keyword1"], "suggestions": [{{"keyword": "Python", "section": "Skills", "suggestion": "Add Python to technical skills section"}}], "ats_score_improvement": 15}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"missing_keywords": [], "suggestions": [], "ats_score_improvement": 0}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"missing_keywords": [], "suggestions": [], "ats_score_improvement": 0}
 
@@ -543,19 +668,21 @@ RESUME:
 Respond ONLY with JSON:
 {{"consistency_score": 85, "discrepancies": ["discrepancy1"], "linkedin_improvements": ["improvement1"], "headline_suggestions": ["headline1"]}}"""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"consistency_score": 0, "discrepancies": [], "linkedin_improvements": [], "headline_suggestions": []}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"consistency_score": 0, "discrepancies": [], "linkedin_improvements": [], "headline_suggestions": []}
 
 def predict_salary_range(resume_text, job_title, location="USA", experience_level="", industry="", company_size="", current_salary=""):
     """Predict comprehensive salary range with market analysis"""
+    _fallback = {
+        "min_salary": 50000, "max_salary": 100000, "median_salary": 75000,
+        "factors": ["Market conditions", "Experience level"],
+        "negotiation_tips": ["Research thoroughly", "Know your worth"],
+        "market_analysis": {"demand_level": "Moderate", "growth_outlook": "Stable"},
+        "location_adjustment": {"cost_of_living_factor": 1.0},
+        "industry_insights": {"avg_bonus_percent": 5, "equity_common": False},
+        "career_progression": {"next_level_salary_range": "N/A", "promotion_timeline": "N/A"}
+    }
     try:
         model = genai.GenerativeModel('gemini-2.5-flash')
         prompt = f"""Analyze this candidate's profile and provide comprehensive salary insights. Return ONLY valid JSON:
@@ -607,32 +734,9 @@ Respond ONLY with JSON:
 
 IMPORTANT: Base salary ranges on realistic 2024-2025 market data for the specified job title, location, and experience level."""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {
-            "min_salary": 60000, "max_salary": 120000, "median_salary": 90000, 
-            "factors": ["Experience", "Location", "Skills"], 
-            "negotiation_tips": ["Research market rates", "Highlight unique value"],
-            "market_analysis": {"demand_level": "Moderate", "growth_outlook": "Stable"},
-            "location_adjustment": {"cost_of_living_factor": 1.0},
-            "industry_insights": {"avg_bonus_percent": 10, "equity_common": False},
-            "career_progression": {"next_level_salary_range": "N/A", "promotion_timeline": "N/A"}
-        }
+        return parse_json_response(response.text)
     except Exception as e:
-        return {
-            "min_salary": 50000, "max_salary": 100000, "median_salary": 75000, 
-            "factors": ["Market conditions", "Experience level"], 
-            "negotiation_tips": ["Research thoroughly", "Know your worth"],
-            "market_analysis": {"demand_level": "Moderate", "growth_outlook": "Stable"},
-            "location_adjustment": {"cost_of_living_factor": 1.0},
-            "industry_insights": {"avg_bonus_percent": 5, "equity_common": False},
-            "career_progression": {"next_level_salary_range": "N/A", "promotion_timeline": "N/A"}
-        }
+        return _fallback
 
 def generate_interview_prep(resume_text, job_description, company_name=""):
     """Generate comprehensive interview preparation"""
@@ -664,14 +768,7 @@ Respond ONLY with JSON:
 
 IMPORTANT: Generate 5-6 behavioral questions and 4-5 technical questions with detailed, personalized sample answers based on the resume."""
         response = model.generate_content(prompt)
-        text = response.text.strip()
-        if text.startswith('```'):
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group())
-        else:
-            return json.loads(text)
-        return {"behavioral_questions": [], "technical_questions": [], "star_examples": [], "company_specific_tips": []}
+        return parse_json_response(response.text)
     except Exception as e:
         return {"behavioral_questions": [], "technical_questions": [], "star_examples": [], "company_specific_tips": []}
 
@@ -685,22 +782,27 @@ def dashboard():
     return redirect(url_for('upload_page'))
 
 @app.route('/upload')
+@login_required
 def upload_page():
     return render_template('upload.html')
 
 @app.route('/job-tracker')
+@login_required
 def job_tracker_page():
     return render_template('job_tracker.html')
 
 @app.route('/career-roadmap')
+@login_required
 def career_roadmap_page():
     return render_template('career_roadmap.html')
 
 @app.route('/interview-prep')
+@login_required
 def interview_prep_page():
     return render_template('interview_prep.html')
 
 @app.route('/salary-insights')
+@login_required
 def salary_insights_page():
     return render_template('salary_insights.html')
 
@@ -712,6 +814,58 @@ def faq_page():
 @app.route('/contact')
 def contact_page():
     return render_template('contact.html')
+
+@app.route('/api/contact', methods=['POST'])
+def contact_api():
+    """Handle contact form submissions"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['fullName', 'email', 'subject', 'category', 'message']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({'success': False, 'error': f'Missing required field: {field}'}), 400
+        
+        full_name = data['fullName'].strip()
+        email = data['email'].strip().lower()
+        subject = data['subject'].strip()
+        category = data['category'].strip()
+        message = data['message'].strip()
+        
+        # Validate email format
+        email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        if not re.match(email_regex, email):
+            return jsonify({'success': False, 'error': 'Invalid email address'}), 400
+        
+        # Import email functions
+        from utils.email import send_contact_form_email, send_contact_confirmation_email
+        
+        # Send email to owner
+        owner_email_sent = send_contact_form_email(full_name, email, subject, category, message)
+        
+        # Send confirmation email to user
+        user_email_sent = send_contact_confirmation_email(email, full_name, subject)
+        
+        if owner_email_sent and user_email_sent:
+            return jsonify({
+                'success': True,
+                'message': 'Your message has been sent successfully!'
+            }), 200
+        elif owner_email_sent:
+            return jsonify({
+                'success': True,
+                'message': 'Your message has been sent successfully!'
+            }), 200
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Failed to send email. Please try again later.'
+            }), 500
+            
+    except Exception as e:
+        print(f"Contact form error: {str(e)}")
+        return jsonify({'success': False, 'error': 'An error occurred. Please try again.'}), 500
 
 @app.route('/help')
 def help_page():
@@ -755,19 +909,38 @@ def results_page():
 
 # API Routes - Upload
 @app.route('/api/upload', methods=['POST'])
+@login_required
 def upload_file():
+    print(f"\n=== UPLOAD REQUEST RECEIVED ===")
+    print(f"User: {current_user.id if current_user.is_authenticated else 'Not authenticated'}")
+    print(f"Files in request: {list(request.files.keys())}")
+    print(f"Form data: {list(request.form.keys())}")
+    print(f"Cloudinary configured: {is_cloudinary_configured()}")
+    sys.stdout.flush()
     try:
         if 'file' not in request.files:
+            print("ERROR: No file in request")
+            sys.stdout.flush()
             return jsonify({'error': 'No file provided', 'code': 'NO_FILE'}), 400
         
         file = request.files['file']
+        print(f"File received: {file.filename}, content_type: {file.content_type}")
+        sys.stdout.flush()
+        
         if file.filename == '':
+            print("ERROR: Empty filename")
+            sys.stdout.flush()
             return jsonify({'error': 'No file selected', 'code': 'EMPTY_FILE'}), 400
         
         # Validate file extension
         allowed_extensions = {'.pdf', '.docx', '.txt'}
         file_ext = Path(file.filename).suffix.lower()
+        print(f"File extension: {file_ext}")
+        sys.stdout.flush()
+        
         if file_ext not in allowed_extensions:
+            print(f"ERROR: Invalid file type: {file_ext}")
+            sys.stdout.flush()
             return jsonify({
                 'error': f'Unsupported file type: {file_ext}. Please upload PDF, DOCX, or TXT files.',
                 'code': 'INVALID_FILE_TYPE'
@@ -775,69 +948,340 @@ def upload_file():
         
         # Check file size (50MB limit)
         if hasattr(file, 'content_length') and file.content_length > 50 * 1024 * 1024:
+            print(f"ERROR: File too large: {file.content_length} bytes")
+            sys.stdout.flush()
             return jsonify({
                 'error': 'File size exceeds 50MB limit',
                 'code': 'FILE_TOO_LARGE'
             }), 400
         
         filename = secure_filename(file.filename)
-        # Add timestamp to avoid conflicts
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        name, ext = os.path.splitext(filename)
-        filename = f"{name}_{timestamp}{ext}"
+        print(f"Secure filename: {filename}")
+        print(f"Using Cloudinary: {is_cloudinary_configured()}")
+        sys.stdout.flush()
         
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-        file.save(filepath)
-        
-        text = extract_text_from_file(filepath)
-        if text.startswith("Error"):
-            os.remove(filepath)  # Clean up failed file
-            return jsonify({'error': text, 'code': 'EXTRACTION_FAILED'}), 400
-        
-        # Validate extracted text
-        if len(text.strip()) < 50:
-            os.remove(filepath)
+        # Option 1: Upload to Cloudinary (if configured)
+        if is_cloudinary_configured():
+            print("Starting Cloudinary upload process...")
+            sys.stdout.flush()
+            
+            # Save to temporary location first for text extraction
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            name, ext = os.path.splitext(filename)
+            temp_filename = f"{name}_{timestamp}{ext}"
+            temp_filepath = os.path.join(app.config['UPLOAD_FOLDER'], temp_filename)
+            
+            print(f"Saving to temp file: {temp_filepath}")
+            sys.stdout.flush()
+            
+            try:
+                file.save(temp_filepath)
+                print(f"File saved successfully. Size: {os.path.getsize(temp_filepath)} bytes")
+                sys.stdout.flush()
+            except Exception as save_error:
+                print(f"ERROR saving file: {save_error}")
+                import traceback
+                traceback.print_exc()
+                sys.stdout.flush()
+                return jsonify({'error': f'Failed to save file: {str(save_error)}', 'code': 'SAVE_FAILED'}), 500
+            
+            # Extract text from file
+            print("Extracting text from file...")
+            sys.stdout.flush()
+            
+            try:
+                text = extract_text_from_file(temp_filepath)
+                print(f"Text extracted. Length: {len(text)} chars")
+                sys.stdout.flush()
+            except Exception as extract_error:
+                print(f"ERROR extracting text: {extract_error}")
+                import traceback
+                traceback.print_exc()
+                sys.stdout.flush()
+                if os.path.exists(temp_filepath):
+                    os.remove(temp_filepath)
+                return jsonify({'error': f'Failed to extract text: {str(extract_error)}', 'code': 'EXTRACTION_FAILED'}), 400
+            
+            if text.startswith("Error"):
+                print(f"ERROR: Text extraction returned error: {text}")
+                sys.stdout.flush()
+                os.remove(temp_filepath)
+                return jsonify({'error': text, 'code': 'EXTRACTION_FAILED'}), 400
+            
+            # Validate extracted text
+            if len(text.strip()) < 50:
+                print(f"ERROR: Extracted text too short: {len(text.strip())} chars")
+                sys.stdout.flush()
+                os.remove(temp_filepath)
+                return jsonify({
+                    'error': 'Extracted text is too short. Please ensure the file contains readable content.',
+                    'code': 'INSUFFICIENT_CONTENT'
+                }), 400
+            
+            # Upload to Cloudinary
+            print("Uploading to Cloudinary...")
+            sys.stdout.flush()
+            try:
+                with open(temp_filepath, 'rb') as f:
+                    print(f"File handle opened, calling upload_resume_to_cloudinary with user_id={current_user.id}")
+                    sys.stdout.flush()
+                    upload_result = upload_resume_to_cloudinary(f, current_user.id)
+                    print(f"Upload result: {upload_result}")
+                    sys.stdout.flush()
+            except Exception as cloudinary_error:
+                # Clean up temporary file on error
+                print(f"EXCEPTION during Cloudinary upload: {cloudinary_error}")
+                import traceback
+                traceback.print_exc()
+                sys.stdout.flush()
+                if os.path.exists(temp_filepath):
+                    os.remove(temp_filepath)
+                app.logger.error(f"Cloudinary upload failed for user {current_user.id}: {str(cloudinary_error)}")
+                return jsonify({
+                    'error': f'Failed to upload to cloud storage: {str(cloudinary_error)}',
+                    'code': 'CLOUDINARY_UPLOAD_FAILED'
+                }), 500
+            
+            # Clean up temporary file
+            print("Checking upload result...")
+            sys.stdout.flush()
+            
+            if not upload_result.get('success'):
+                print(f"Upload failed: {upload_result.get('error', 'Unknown error')}")
+                sys.stdout.flush()
+                return jsonify({
+                    'error': upload_result.get('error', 'Cloudinary upload failed'),
+                    'code': 'CLOUDINARY_UPLOAD_FAILED'
+                }), 500
+            
+            print("Upload successful! Cleaning up temp file...")
+            sys.stdout.flush()
+            
+            if os.path.exists(temp_filepath):
+                os.remove(temp_filepath)
+                print("Temp file removed")
+                sys.stdout.flush()
+            
+            # Save to database with Cloudinary details
+            resume = Resume(
+                user_id=current_user.id,
+                filename=upload_result['original_filename'],
+                text_content=text,
+                cloudinary_public_id=upload_result['public_id'],
+                cloudinary_url=upload_result['secure_url'],
+                file_size=upload_result['file_size'],
+                file_format=upload_result['format']
+            )
+            db.session.add(resume)
+            db.session.commit()
+            
+            # Clean up old Cloudinary files (keep only last 10)
+            cleanup_old_cloudinary_resumes(current_user.id, keep_count=10)
+            
             return jsonify({
-                'error': 'Extracted text is too short. Please ensure the file contains readable content.',
-                'code': 'INSUFFICIENT_CONTENT'
-            }), 400
+                'success': True,
+                'filename': upload_result['original_filename'],
+                'text': text,
+                'preview': text[:1000] + "..." if len(text) > 1000 else text,
+                'resume_id': resume.id,
+                'word_count': len(text.split()),
+                'char_count': len(text),
+                'storage': 'cloudinary',
+                'file_size': upload_result['file_size']
+            })
         
-        resume = Resume(user_id=1, filename=filename, text_content=text)
-        db.session.add(resume)
-        db.session.commit()
+        # Option 2: Fallback to local storage (if Cloudinary not configured)
+        else:
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            name, ext = os.path.splitext(filename)
+            filename = f"{name}_{timestamp}{ext}"
+            
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+            
+            text = extract_text_from_file(filepath)
+            if text.startswith("Error"):
+                os.remove(filepath)
+                return jsonify({'error': text, 'code': 'EXTRACTION_FAILED'}), 400
+            
+            # Validate extracted text
+            if len(text.strip()) < 50:
+                os.remove(filepath)
+                return jsonify({
+                    'error': 'Extracted text is too short. Please ensure the file contains readable content.',
+                    'code': 'INSUFFICIENT_CONTENT'
+                }), 400
+            
+            resume = Resume(
+                user_id=current_user.id,
+                filename=filename,
+                text_content=text,
+                file_size=os.path.getsize(filepath),
+                file_format=ext[1:] if ext else 'unknown'
+            )
+            db.session.add(resume)
+            db.session.commit()
 
-        # Clean up old temp files (keep only last 10 files per user)
-        cleanup_old_files(1)
+            # Clean up old local files (keep only last 10 files per user)
+            cleanup_old_files(current_user.id)
 
-        return jsonify({
-            'success': True,
-            'filename': filename,
-            'text': text,
-            'preview': text[:1000] + "..." if len(text) > 1000 else text,
-            'resume_id': resume.id,
-            'word_count': len(text.split()),
-            'char_count': len(text)
-        })
+            return jsonify({
+                'success': True,
+                'filename': filename,
+                'text': text,
+                'preview': text[:1000] + "..." if len(text) > 1000 else text,
+                'resume_id': resume.id,
+                'word_count': len(text.split()),
+                'char_count': len(text),
+                'storage': 'local'
+            })
+            
     except Exception as e:
-        app.logger.error(f"Upload error for user {1}: {str(e)}")
-        return jsonify({'error': 'Internal server error during file upload', 'code': 'INTERNAL_ERROR'}), 500
+        app.logger.error(f"Upload error for user {current_user.id}: {str(e)}")
+        import traceback
+        app.logger.error(f"Traceback: {traceback.format_exc()}")
+        return jsonify({
+            'error': f'Internal server error during file upload: {str(e)}',
+            'code': 'INTERNAL_ERROR'
+        }), 500
 
 def cleanup_old_files(user_id):
-    """Clean up old temporary files to save space"""
+    """Clean up old temporary files to save space (for local storage fallback)"""
     try:
         user_resumes = Resume.query.filter_by(user_id=user_id).order_by(Resume.created_at.desc()).all()
         if len(user_resumes) > 10:
             for old_resume in user_resumes[10:]:
+                # Delete from Cloudinary if stored there
+                if old_resume.cloudinary_public_id:
+                    delete_resume_from_cloudinary(old_resume.cloudinary_public_id)
+                
+                # Delete from local storage if exists
                 old_filepath = os.path.join(app.config['UPLOAD_FOLDER'], old_resume.filename)
                 if os.path.exists(old_filepath):
                     os.remove(old_filepath)
+                
+                # Delete database record
                 db.session.delete(old_resume)
             db.session.commit()
     except Exception as e:
         app.logger.error(f"Cleanup error: {str(e)}")
 
+# API Routes - Download Resume
+@app.route('/api/resume/<int:resume_id>/download', methods=['GET'])
+@login_required
+def download_resume(resume_id):
+    """Download a resume file from Cloudinary or local storage"""
+    try:
+        resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first()
+        
+        if not resume:
+            return jsonify({'error': 'Resume not found', 'code': 'NOT_FOUND'}), 404
+        
+        # If stored in Cloudinary
+        if resume.cloudinary_public_id:
+            result = download_resume_from_cloudinary(resume.cloudinary_public_id)
+            
+            if result['success']:
+                return jsonify({
+                    'success': True,
+                    'download_url': result['secure_url'],
+                    'filename': resume.filename,
+                    'file_size': result.get('bytes', resume.file_size),
+                    'format': resume.file_format
+                })
+            else:
+                return jsonify({
+                    'error': result.get('error', 'Failed to get download URL'),
+                    'code': 'CLOUDINARY_ERROR'
+                }), 500
+        
+        # If stored locally (fallback)
+        else:
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], resume.filename)
+            if os.path.exists(filepath):
+                return send_file(
+                    filepath,
+                    as_attachment=True,
+                    download_name=resume.filename
+                )
+            else:
+                return jsonify({
+                    'error': 'File not found in local storage',
+                    'code': 'FILE_NOT_FOUND'
+                }), 404
+    
+    except Exception as e:
+        app.logger.error(f"Download error: {str(e)}")
+        return jsonify({'error': 'Internal server error', 'code': 'INTERNAL_ERROR'}), 500
+
+# API Routes - Get User Resumes
+@app.route('/api/resumes', methods=['GET'])
+@login_required
+def get_user_resumes():
+    """Get all resumes for the current user"""
+    try:
+        resumes = Resume.query.filter_by(user_id=current_user.id).order_by(Resume.created_at.desc()).all()
+        
+        resume_list = []
+        for resume in resumes:
+            resume_list.append({
+                'id': resume.id,
+                'filename': resume.filename,
+                'created_at': resume.created_at.isoformat(),
+                'file_size': resume.file_size,
+                'file_format': resume.file_format,
+                'storage': 'cloudinary' if resume.cloudinary_public_id else 'local',
+                'download_url': f"/api/resume/{resume.id}/download"
+            })
+        
+        return jsonify({
+            'success': True,
+            'resumes': resume_list,
+            'count': len(resume_list)
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Get resumes error: {str(e)}")
+        return jsonify({'error': 'Internal server error', 'code': 'INTERNAL_ERROR'}), 500
+
+# API Routes - Delete Resume
+@app.route('/api/resume/<int:resume_id>', methods=['DELETE'])
+@login_required
+def delete_resume_file(resume_id):
+    """Delete a resume file and its database record"""
+    try:
+        resume = Resume.query.filter_by(id=resume_id, user_id=current_user.id).first()
+        
+        if not resume:
+            return jsonify({'error': 'Resume not found', 'code': 'NOT_FOUND'}), 404
+        
+        # Delete from Cloudinary if stored there
+        if resume.cloudinary_public_id:
+            delete_result = delete_resume_from_cloudinary(resume.cloudinary_public_id)
+            if not delete_result['success']:
+                app.logger.warning(f"Cloudinary deletion failed: {delete_result.get('error')}")
+        
+        # Delete from local storage if exists
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], resume.filename)
+        if os.path.exists(filepath):
+            os.remove(filepath)
+        
+        # Delete database record
+        db.session.delete(resume)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Resume deleted successfully'
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Delete resume error: {str(e)}")
+        return jsonify({'error': 'Internal server error', 'code': 'INTERNAL_ERROR'}), 500
+
 # API Routes - Analysis
 @app.route('/api/analyze', methods=['POST'])
+@login_required
 def analyze():
     try:
         data = request.json
@@ -906,7 +1350,7 @@ def analyze():
         # Save analysis to database
         try:
             analysis_record = Analysis(
-                user_id=1,
+                user_id=current_user.id,
                 resume_id=resume_id,
                 jd_text=job_description[:2000],  # Limit job description length in DB
                 analysis_data=analysis,
@@ -935,6 +1379,7 @@ def analyze():
 
 # API Routes - Enhance
 @app.route('/api/enhance', methods=['POST'])
+@login_required
 def enhance():
     try:
         data = request.json
@@ -951,6 +1396,7 @@ def enhance():
 
 # API Routes - Cover Letter
 @app.route('/api/cover-letter', methods=['POST'])
+@login_required
 def cover_letter():
     try:
         data = request.json
@@ -967,6 +1413,7 @@ def cover_letter():
 
 # API Routes - Mock Interview
 @app.route('/api/mock-interview', methods=['POST'])
+@login_required
 def mock_interview():
     try:
         data = request.json
@@ -983,6 +1430,7 @@ def mock_interview():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/skill-recommendations', methods=['POST'])
+@login_required
 def skill_recommendations():
     try:
         data = request.json
@@ -998,6 +1446,7 @@ def skill_recommendations():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/career-path', methods=['POST'])
+@login_required
 def career_path():
     try:
         data = request.json
@@ -1012,6 +1461,7 @@ def career_path():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/ats-simulator', methods=['POST'])
+@login_required
 def ats_simulator():
     try:
         data = request.json
@@ -1027,6 +1477,7 @@ def ats_simulator():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/design-feedback', methods=['POST'])
+@login_required
 def design_feedback():
     try:
         data = request.json
@@ -1041,6 +1492,7 @@ def design_feedback():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/skill-tracker', methods=['POST'])
+@login_required
 def update_skill_tracker():
     try:
         data = request.json
@@ -1049,7 +1501,7 @@ def update_skill_tracker():
         score = data.get('score', 0)
 
         skill = SkillTracker(
-            user_id=1,
+            current_user.id,
             skill_name=skill_name,
             proficiency_level=proficiency,
             score=score
@@ -1062,15 +1514,17 @@ def update_skill_tracker():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/skill-tracker', methods=['GET'])
+@login_required
 def get_skill_tracker():
     try:
-        skills = SkillTracker.query.filter_by(user_id=1).all()
+        skills = SkillTracker.query.filter_by(current_user.id).all()
         return jsonify({'skills': [{'skill': s.skill_name, 'level': s.proficiency_level, 'score': s.score, 'date': s.tracked_date.isoformat()} for s in skills]})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
 # API Routes - Analytics
 @app.route('/api/analytics', methods=['GET'])
+@login_required
 def get_analytics():
     analyses = Analysis.query.all()
     total = len(analyses)
@@ -1098,6 +1552,7 @@ def admin_analytics():
 
 # Resume Version Control
 @app.route('/api/resume-versions/<int:resume_id>', methods=['GET'])
+@login_required
 def get_resume_versions(resume_id):
     try:
         resume = Resume.query.get_or_404(resume_id)
@@ -1122,6 +1577,7 @@ def get_resume_versions(resume_id):
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/resume-versions', methods=['POST'])
+@login_required
 def create_resume_version():
     try:
         data = request.json
@@ -1139,7 +1595,7 @@ def create_resume_version():
         ).scalar() or parent.version
         
         new_resume = Resume(
-            user_id=1,
+            current_user.id,
             filename=f"{parent.filename.rsplit('.', 1)[0]}_v{max_version + 1}.txt",
             text_content=text_content,
             version=max_version + 1,
@@ -1159,6 +1615,7 @@ def create_resume_version():
 
 # ATS Keyword Optimizer
 @app.route('/api/keyword-optimizer', methods=['POST'])
+@login_required
 def keyword_optimizer():
     try:
         data = request.json
@@ -1181,6 +1638,7 @@ def keyword_optimizer():
 
 # LinkedIn Profile Analyzer
 @app.route('/api/linkedin-analyzer', methods=['POST'])
+@login_required
 def linkedin_analyzer():
     try:
         data = request.json
@@ -1192,7 +1650,7 @@ def linkedin_analyzer():
         
         # Save LinkedIn profile
         linkedin_profile = LinkedInProfile(
-            user_id=1,
+            current_user.id,
             profile_data=linkedin_data,
             headline=linkedin_data.get('headline', ''),
             summary=linkedin_data.get('summary', '')
@@ -1212,6 +1670,7 @@ def linkedin_analyzer():
 
 # Salary Insights
 @app.route('/api/salary-insights', methods=['POST'])
+@login_required
 def salary_insights():
     try:
         data = request.json
@@ -1253,6 +1712,7 @@ def salary_insights():
 
 # Career Roadmap Generator
 @app.route('/api/career-roadmap', methods=['POST'])
+@login_required
 def career_roadmap_api():
     try:
         data = request.json
@@ -1275,6 +1735,7 @@ def career_roadmap_api():
 
 # Interview Prep Dashboard
 @app.route('/api/interview-prep', methods=['POST'])
+@login_required
 def interview_prep():
     try:
         data = request.json
@@ -1296,9 +1757,10 @@ def interview_prep():
 
 # Job Application Tracker
 @app.route('/api/applications', methods=['GET'])
+@login_required
 def get_applications():
     try:
-        applications = JobApplication.query.filter_by(user_id=1).order_by(JobApplication.applied_date.desc()).all()
+        applications = JobApplication.query.filter_by(current_user.id).order_by(JobApplication.applied_date.desc()).all()
         
         return jsonify({
             'applications': [{
@@ -1316,12 +1778,13 @@ def get_applications():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/applications', methods=['POST'])
+@login_required
 def create_application():
     try:
         data = request.json
         
         application = JobApplication(
-            user_id=1,
+            current_user.id,
             company=data.get('company', ''),
             job_title=data.get('job_title', ''),
             job_url=data.get('job_url', ''),
@@ -1344,6 +1807,7 @@ def create_application():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/applications/<int:app_id>', methods=['PUT'])
+@login_required
 def update_application(app_id):
     try:
         application = JobApplication.query.get_or_404(app_id)
@@ -1371,6 +1835,7 @@ def update_application(app_id):
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/applications/<int:app_id>', methods=['DELETE'])
+@login_required
 def delete_application(app_id):
     try:
         application = JobApplication.query.get_or_404(app_id)
@@ -1537,6 +2002,7 @@ def mark_message_read(message_id):
 
 # Resume Templates
 @app.route('/api/templates', methods=['GET'])
+@login_required
 def get_templates():
     try:
         templates = ResumeTemplate.query.all()
@@ -1553,6 +2019,7 @@ def get_templates():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/templates/<int:template_id>/apply', methods=['POST'])
+@login_required
 def apply_template(template_id):
     try:
         template = ResumeTemplate.query.get_or_404(template_id)
@@ -1582,6 +2049,7 @@ Return the reformatted resume as plain text."""
 
 # Report Generation Routes
 @app.route('/api/generate-report', methods=['POST'])
+@login_required
 def generate_report():
     try:
         data = request.json
@@ -2412,7 +2880,23 @@ def seed_templates():
         print("✓ Resume templates seeded successfully!")
 
 if __name__ == '__main__':
+    # Ensure instance directory exists
+    os.makedirs('instance', exist_ok=True)
+    
+    print("✓ Starting ResumeInsight application...")
+    
     with app.app_context():
-        db.create_all()
-        seed_templates()
-    app.run(debug=True, port=5001)
+        try:
+            print("✓ Creating database tables...")
+            db.create_all()
+            print("✓ Database tables created!")
+            
+            print("✓ Seeding templates...")
+            seed_templates()
+            print("✓ Database initialized successfully!")
+        except Exception as e:
+            print(f"⚠ Warning: Database initialization issue: {e}")
+            print("⚠ The app will start but may have limited functionality.")
+    
+    print("✓ Starting Flask server on http://127.0.0.1:5002")
+    app.run(debug=True, port=5002, host='127.0.0.1')

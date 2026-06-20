@@ -104,7 +104,69 @@ class User(UserMixin, db.Model):
     def __repr__(self):
         return f'<User {self.username}: {self.email}>'
 
-# Password Reset Token Model
+# Password Reset OTP Model
+class PasswordResetOTP(db.Model):
+    __tablename__ = 'password_reset_otps'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    otp = db.Column(db.String(6), nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used = db.Column(db.Boolean, default=False)
+    attempts = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='password_reset_otps')
+    
+    def is_expired(self):
+        """Check if OTP is expired"""
+        return datetime.utcnow() > self.expires_at
+    
+    def is_valid(self):
+        """Check if OTP is valid and unused"""
+        return not self.used and not self.is_expired() and self.attempts < 5
+    
+    def verify_otp(self, otp_input):
+        """Verify OTP with rate limiting"""
+        self.attempts += 1
+        db.session.commit()
+        
+        if not self.is_valid():
+            return False
+        
+        return self.otp == otp_input
+
+# Email Verification OTP Model  
+class EmailVerificationOTP(db.Model):
+    __tablename__ = 'email_verification_otps'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    otp = db.Column(db.String(6), nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used = db.Column(db.Boolean, default=False)
+    attempts = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='email_verification_otps')
+    
+    def is_expired(self):
+        return datetime.utcnow() > self.expires_at
+    
+    def is_valid(self):
+        return not self.used and not self.is_expired() and self.attempts < 5
+    
+    def verify_otp(self, otp_input):
+        """Verify OTP with rate limiting"""
+        self.attempts += 1
+        db.session.commit()
+        
+        if not self.is_valid():
+            return False
+        
+        return self.otp == otp_input
+
+# Keep old models for backwards compatibility
 class PasswordResetToken(db.Model):
     __tablename__ = 'password_reset_tokens'
     
@@ -118,14 +180,11 @@ class PasswordResetToken(db.Model):
     user = db.relationship('User', backref='password_reset_tokens')
     
     def is_expired(self):
-        """Check if token is expired"""
         return datetime.utcnow() > self.expires_at
     
     def is_valid(self):
-        """Check if token is valid and unused"""
         return not self.used and not self.is_expired()
 
-# Email Verification Token Model  
 class EmailVerificationToken(db.Model):
     __tablename__ = 'email_verification_tokens'
     

@@ -521,6 +521,82 @@ input[type="file"]:focus + label {
   }
 }
 
+/* Mobile Sidebar Styles */
+#mobileSidebarOverlay {
+  transition: opacity 0.3s ease;
+}
+
+#mobileSidebarOverlay.show {
+  display: block;
+  opacity: 1;
+}
+
+#mobileSidebar {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  max-width: 90vw;
+}
+
+#mobileSidebar.open {
+  transform: translateX(0);
+}
+
+/* Prevent body scroll when sidebar is open */
+body.sidebar-open {
+  overflow: hidden;
+}
+
+/* Mobile Menu Button Animation */
+#mobileMenuBtn:active {
+  transform: scale(0.95);
+}
+
+/* Sidebar Link Active State */
+#mobileSidebar a.active {
+  background-color: rgba(51, 65, 85, 0.1);
+  color: #0F172A;
+}
+
+/* Smooth Sidebar Animations */
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOutLeft {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+/* Mobile Sidebar Content Animations */
+#mobileSidebar nav a {
+  animation: fade-in 0.3s ease-out forwards;
+  opacity: 0;
+}
+
+#mobileSidebar.open nav a {
+  animation: fade-in 0.3s ease-out forwards;
+}
+
+#mobileSidebar.open nav a:nth-child(1) { animation-delay: 0.05s; }
+#mobileSidebar.open nav a:nth-child(2) { animation-delay: 0.1s; }
+#mobileSidebar.open nav a:nth-child(3) { animation-delay: 0.15s; }
+#mobileSidebar.open nav a:nth-child(4) { animation-delay: 0.2s; }
+#mobileSidebar.open nav a:nth-child(5) { animation-delay: 0.25s; }
+#mobileSidebar.open nav a:nth-child(6) { animation-delay: 0.3s; }
+#mobileSidebar.open nav a:nth-child(7) { animation-delay: 0.35s; }
+
 /* Responsive Improvements */
 @media (max-width: 768px) {
   .animate-slide-up {
@@ -530,6 +606,23 @@ input[type="file"]:focus + label {
   .glass-card {
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
+  }
+
+  /* Adjust navbar padding for mobile */
+  nav .max-w-7xl {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  /* Mobile sidebar width adjustment */
+  #mobileSidebar {
+    width: min(320px, 85vw);
+  }
+}
+
+@media (max-width: 480px) {
+  #mobileSidebar {
+    width: min(280px, 90vw);
   }
 }
 

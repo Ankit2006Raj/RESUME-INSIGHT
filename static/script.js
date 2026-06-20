@@ -1,4 +1,75 @@
 // ResumeInsight Enhanced JavaScript
+
+// ============================================
+// Mobile Sidebar Functionality
+// ============================================
+document.addEventListener('DOMContentLoaded', function() {
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn')
+  const mobileSidebar = document.getElementById('mobileSidebar')
+  const mobileSidebarOverlay = document.getElementById('mobileSidebarOverlay')
+  const closeSidebarBtn = document.getElementById('closeSidebarBtn')
+  
+  // Open sidebar
+  function openSidebar() {
+    mobileSidebar.classList.add('open')
+    mobileSidebarOverlay.classList.add('show')
+    document.body.classList.add('sidebar-open')
+  }
+  
+  // Close sidebar
+  function closeSidebar() {
+    mobileSidebar.classList.remove('open')
+    mobileSidebarOverlay.classList.remove('show')
+    document.body.classList.remove('sidebar-open')
+  }
+  
+  // Event listeners
+  if (mobileMenuBtn) {
+    mobileMenuBtn.addEventListener('click', openSidebar)
+  }
+  
+  if (closeSidebarBtn) {
+    closeSidebarBtn.addEventListener('click', closeSidebar)
+  }
+  
+  if (mobileSidebarOverlay) {
+    mobileSidebarOverlay.addEventListener('click', closeSidebar)
+  }
+  
+  // Close sidebar when clicking a link (except external links)
+  const sidebarLinks = mobileSidebar?.querySelectorAll('a')
+  if (sidebarLinks) {
+    sidebarLinks.forEach(link => {
+      link.addEventListener('click', function(e) {
+        // Don't close if it's opening a new tab or external link
+        if (!this.target || this.target === '_self') {
+          closeSidebar()
+        }
+      })
+    })
+  }
+  
+  // Close sidebar on ESC key
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && mobileSidebar?.classList.contains('open')) {
+      closeSidebar()
+    }
+  })
+  
+  // Highlight active page in sidebar
+  const currentPath = window.location.pathname
+  if (sidebarLinks) {
+    sidebarLinks.forEach(link => {
+      if (link.getAttribute('href') === currentPath) {
+        link.classList.add('active')
+      }
+    })
+  }
+})
+
+// ============================================
+// Main Application Logic
+// ============================================
 let resumeText = ""
 let jobDescriptionText = ""
 let resumeFilename = ""

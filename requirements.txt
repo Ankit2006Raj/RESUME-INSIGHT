@@ -6,6 +6,9 @@ Flask-SQLAlchemy==3.1.1
 Flask-Login==0.6.3
 Werkzeug==3.0.1
 
+# PostgreSQL database driver
+psycopg2-binary==2.9.9
+
 # AI and document processing
 google-generativeai==0.8.3
 PyPDF2==3.0.1
@@ -17,6 +20,9 @@ openpyxl==3.1.2
 
 # Utilities
 python-dotenv==1.0.0
+
+# Cloud Storage
+cloudinary==1.41.0
 
 # Security and validation
 email-validator==2.1.0

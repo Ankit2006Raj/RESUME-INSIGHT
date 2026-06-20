@@ -124,8 +124,8 @@
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    showNotification('Registration successful! Redirecting to login...', 'success');
-                    setTimeout(() => window.location.href = '/login', 2000);
+                    showNotification('Registration successful! Check your email for verification code.', 'success');
+                    setTimeout(() => window.location.href = `/verify-otp?email=${encodeURIComponent(data.email)}`, 2000);
                 } else {
                     showNotification(data.error || 'Registration failed');
                 }
