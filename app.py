@@ -19,8 +19,10 @@ import google.generativeai as genai
 import PyPDF2
 import docx
 from pathlib import Path
-from functools import wraps
+from functools import wraps, lru_cache
 import threading
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment
 import base64
@@ -76,6 +78,9 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
     'pool_pre_ping': True,
     'pool_recycle': 300,
 }
+if DATABASE_URL and DATABASE_URL.startswith('postgres'):
+    app.config['SQLALCHEMY_ENGINE_OPTIONS']['pool_size'] = 10
+    app.config['SQLALCHEMY_ENGINE_OPTIONS']['max_overflow'] = 20
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Initialize extensions
@@ -110,7 +115,7 @@ else:
 # Database Models
 class Resume(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
     filename = db.Column(db.String(200), nullable=False)
     text_content = db.Column(db.Text)
     
@@ -122,14 +127,14 @@ class Resume(db.Model):
     
     version = db.Column(db.Integer, default=1)
     version_name = db.Column(db.String(100))
-    parent_resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
+    parent_resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'), index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     analyses = db.relationship('Analysis', backref='resume', lazy=True)
 
 class Analysis(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'), index=True)
     job_title = db.Column(db.String(200))
     company = db.Column(db.String(200))
     jd_text = db.Column(db.Text)
@@ -139,7 +144,7 @@ class Analysis(db.Model):
 
 class SkillTracker(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
     skill_name = db.Column(db.String(100))
     proficiency_level = db.Column(db.String(20))
     score = db.Column(db.Float)
@@ -147,7 +152,7 @@ class SkillTracker(db.Model):
 
 class JobApplication(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
     company = db.Column(db.String(200))
     job_title = db.Column(db.String(200))
     job_url = db.Column(db.String(500))
@@ -155,7 +160,7 @@ class JobApplication(db.Model):
     applied_date = db.Column(db.DateTime, default=datetime.utcnow)
     follow_up_date = db.Column(db.DateTime)
     notes = db.Column(db.Text)
-    resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'))
+    resume_id = db.Column(db.Integer, db.ForeignKey('resume.id'), index=True)
 
 class ResumeTemplate(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -167,7 +172,7 @@ class ResumeTemplate(db.Model):
 
 class LinkedInProfile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
     profile_data = db.Column(db.JSON)
     headline = db.Column(db.String(200))
     summary = db.Column(db.Text)
@@ -207,12 +212,10 @@ with app.app_context():
 # Helper Functions
 def extract_text_from_pdf(file_path):
     try:
-        text = ""
         with open(file_path, 'rb') as file:
             pdf_reader = PyPDF2.PdfReader(file)
-            for page in pdf_reader.pages:
-                text += page.extract_text() + "\n"
-        return text
+            text_pages = [page.extract_text() or "" for page in pdf_reader.pages]
+            return "\n".join(text_pages)
     except Exception as e:
         return f"Error reading PDF: {str(e)}"
 
@@ -277,6 +280,7 @@ def extract_skills_fallback(resume_text, job_description, matched=True):
     else:
         return missing_skills[:10] if missing_skills else ['Advanced Skills', 'Certifications', 'Leadership']
 
+@lru_cache(maxsize=50)
 def analyze_resume_with_gemini(resume_text, job_description, language='English'):
     try:
         print(f"DEBUG - Starting analysis with resume length: {len(resume_text)}, job desc length: {len(job_description)}")
@@ -786,6 +790,12 @@ def dashboard():
 def upload_page():
     return render_template('upload.html')
 
+@app.route('/free-trial')
+def free_trial_page():
+    if current_user and current_user.is_authenticated:
+        return redirect(url_for('upload_page'))
+    return render_template('free_trial.html')
+
 @app.route('/job-tracker')
 @login_required
 def job_tracker_page():
@@ -1278,6 +1288,88 @@ def delete_resume_file(resume_id):
     except Exception as e:
         app.logger.error(f"Delete resume error: {str(e)}")
         return jsonify({'error': 'Internal server error', 'code': 'INTERNAL_ERROR'}), 500
+
+# API Routes - Guest Free Trial
+@app.route('/api/guest-upload', methods=['POST'])
+def guest_upload_file():
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file provided', 'code': 'NO_FILE'}), 400
+        file = request.files['file']
+        if file.filename == '':
+            return jsonify({'error': 'No file selected', 'code': 'EMPTY_FILE'}), 400
+        
+        allowed_extensions = {'.pdf', '.docx', '.txt'}
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in allowed_extensions:
+            return jsonify({'error': f'Unsupported file type: {file_ext}.', 'code': 'INVALID_FILE_TYPE'}), 400
+        if hasattr(file, 'content_length') and file.content_length > 50 * 1024 * 1024:
+            return jsonify({'error': 'File size exceeds 50MB limit', 'code': 'FILE_TOO_LARGE'}), 400
+            
+        filename = secure_filename(file.filename)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        name, ext = os.path.splitext(filename)
+        temp_filename = f"guest_{name}_{timestamp}{ext}"
+        temp_filepath = os.path.join(app.config['UPLOAD_FOLDER'], temp_filename)
+        
+        file.save(temp_filepath)
+        text = extract_text_from_file(temp_filepath)
+        
+        if os.path.exists(temp_filepath):
+            os.remove(temp_filepath)
+            
+        if text.startswith("Error"):
+            return jsonify({'error': text, 'code': 'EXTRACTION_FAILED'}), 400
+        if len(text.strip()) < 50:
+            return jsonify({'error': 'Extracted text is too short.', 'code': 'INSUFFICIENT_CONTENT'}), 400
+            
+        return jsonify({
+            'success': True,
+            'filename': filename,
+            'text': text,
+            'word_count': len(text.split()),
+            'char_count': len(text)
+        })
+    except Exception as e:
+        return jsonify({'error': f'Internal server error: {str(e)}', 'code': 'INTERNAL_ERROR'}), 500
+
+@app.route('/api/guest-analyze', methods=['POST'])
+def guest_analyze():
+    try:
+        data = request.json
+        if not data:
+            return jsonify({'error': 'No data provided', 'code': 'NO_DATA'}), 400
+
+        resume_text = data.get('resume_text', '').strip()
+        job_description = data.get('job_description', '').strip()
+        language = data.get('language', 'English')
+
+        if not resume_text or not job_description:
+            return jsonify({'error': 'Resume and Job description are required', 'code': 'MISSING_DATA'}), 400
+        if len(resume_text) < 100 or len(job_description) < 10:
+            return jsonify({'error': 'Content too short for analysis', 'code': 'CONTENT_TOO_SHORT'}), 400
+        
+        analysis = analyze_resume_with_gemini(resume_text, job_description, language)
+        if not analysis:
+            return jsonify({'error': 'AI analysis failed.', 'code': 'AI_ANALYSIS_FAILED'}), 500
+            
+        required_fields = ['overall_score', 'skill_match', 'experience_fit', 'ats_score']
+        for field in required_fields:
+            if field not in analysis or not isinstance(analysis[field], (int, float)):
+                analysis[field] = 0
+            analysis[field] = max(0, min(100, analysis[field]))
+            
+        analysis.setdefault('matched_skills', [])
+        analysis.setdefault('missing_skills', [])
+        analysis.setdefault('strengths', [])
+        analysis.setdefault('gaps', [])
+        analysis.setdefault('suggestions', [])
+        analysis.setdefault('keywords', [])
+        analysis.setdefault('summary', 'Analysis completed successfully.')
+        
+        return jsonify({'success': True, 'analysis': analysis})
+    except Exception as e:
+        return jsonify({'error': f'AI analysis failed: {str(e)}', 'code': 'AI_SERVICE_ERROR'}), 503
 
 # API Routes - Analysis
 @app.route('/api/analyze', methods=['POST'])

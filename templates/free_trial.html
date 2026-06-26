@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Job Match & Skill Gap Analyzer - ResumeInsight</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="description" content="Upload your resume and job description for AI-powered analysis">
+    <style>
+        /* ── Light Mode Override ── */
+        body {
+            background: #f4f6fb !important;
+            color: #1e293b !important;
+        }
+        .min-h-screen { background: transparent !important; }
+
+        /* Glass / slate cards → white */
+        .glass-card,
+        [class*="bg-slate-800"],
+        [class*="bg-slate-900"],
+        [class*="from-slate-800"],
+        [class*="from-slate-900"] {
+            background: #ffffff !important;
+            border-color: #e2e8f0 !important;
+            box-shadow: 0 1px 3px rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.07) !important;
+        }
+
+        /* Score banner inner dark panel */
+        .bg-slate-900 { background: #1e293b !important; }
+        .rounded-\[22px\] { background: #ffffff !important; border: 1px solid #e2e8f0; }
+
+        /* Text overrides */
+        .text-white  { color: #1e293b !important; }
+        .text-gray-400, .text-gray-300, .text-gray-500 { color: #64748b !important; }
+        .text-gray-200 { color: #334155 !important; }
+
+        /* Gradient title */
+        h2.text-transparent, h3.text-transparent, h4.text-transparent {
+            -webkit-text-fill-color: unset !important;
+        }
+
+        /* Drop zone */
+        .border-dashed { border-color: #94a3b8 !important; background: #f8fafc !important; }
+        .border-dashed:hover { border-color: #3b82f6 !important; background: #eff6ff !important; }
+
+        /* Textarea / select / input */
+        textarea, select, input {
+            background: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+            color: #1e293b !important;
+        }
+        textarea::placeholder { color: #94a3b8 !important; }
+
+        /* Sidebar action buttons (purple, green, orange variants) */
+        [class*="from-purple-600/20"] { background: #faf5ff !important; border-color: #ddd6fe !important; }
+        [class*="from-green-600/20"]  { background: #f0fdf4 !important; border-color: #bbf7d0 !important; }
+        [class*="from-orange-600/20"] { background: #fff7ed !important; border-color: #fed7aa !important; }
+        [class*="from-blue-500/10"]   { background: #eff6ff !important; border-color: #bfdbfe !important; }
+        [class*="from-cyan-500/10"]   { background: #ecfeff !important; border-color: #a5f3fc !important; }
+        [class*="from-purple-500/10"] { background: #faf5ff !important; border-color: #e9d5ff !important; }
+
+        /* Clear / utility buttons */
+        [class*="bg-slate-700\/50"], [class*="bg-slate-700"] {
+            background: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            color: #1e293b !important;
+        }
+
+        /* Progress bar track */
+        [class*="bg-slate-700\/30"] { background: #e2e8f0 !important; }
+
+        /* Results section: dark gradient sections */
+        [class*="from-indigo-900"], [class*="from-blue-900"], [class*="from-green-900"],
+        [class*="from-orange-900"], [class*="from-purple-900"], [class*="from-red-900"] {
+            background: #ffffff !important;
+        }
+        [class*="from-indigo-500/30"], [class*="from-blue-500/30"], [class*="from-green-500/30"],
+        [class*="from-orange-500/30"], [class*="from-purple-500/30"], [class*="from-red-500/30"],
+        [class*="from-cyan-500/30"] {
+            background: #f8fafc !important;
+        }
+        /* Score banner wrapper */
+        .from-blue-600.via-purple-600.to-pink-600 { opacity: 0.9; }
+
+        /* Section header bg strips */
+        [class*="from-green-500/30"]  { background: #f0fdf4 !important; }
+        [class*="from-orange-500/30"] { background: #fff7ed !important; }
+        [class*="from-blue-500/30"]   { background: #eff6ff !important; }
+        [class*="from-purple-500/30"] { background: #faf5ff !important; }
+        [class*="from-red-500/30"]    { background: #fef2f2 !important; }
+        [class*="from-cyan-500/30"]   { background: #ecfeff !important; }
+        [class*="from-blue-600/30"]   { background: #eff6ff !important; }
+
+        /* Skill tags */
+        [class*="bg-slate-700\/30"] { background: #f1f5f9 !important; }
+
+        /* Resource cards */
+        [class*="from-slate-800/50"], [class*="bg-slate-800/50"] {
+            background: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+        }
+
+        /* Loading/spinner text */
+        .text-gray-300 { color: #475569 !important; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="selection:bg-blue-200" style="background:#f4f6fb;">
+    <!-- Navigation -->
+    {% include 'navbar.html' %}
+
+    <!-- Main Content -->
+    <div class="min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <!-- Header Section -->
+        <div class="mb-8 lg:mb-12 animate-fade-in">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl lg:text-4xl font-bold text-slate-900 mb-2">
+                        🎯 AI Job Match & Skill Gap Analyzer
+                    </h2>
+                    <p class="text-slate-600 text-sm lg:text-base">Match your resume against any job description and generate actionable learning paths in seconds.</p>
+                </div>
+                <div class="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl px-5 py-3 shadow-sm">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span class="text-sm font-semibold text-slate-700">Powered by ResumeInsight</span>
+                </div>
+            </div>
+            
+            <!-- Quick Start Guide -->
+            <div class="mt-6 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <div class="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-sm font-bold text-slate-900 mb-2">How it works:</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600">
+                            <div class="flex items-center gap-2">
+                                <span class="flex-shrink-0 w-5 h-5 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center font-bold text-xs">1</span>
+                                <span>Upload your resume (PDF/DOCX)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="flex-shrink-0 w-5 h-5 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center font-bold text-xs">2</span>
+                                <span>Paste the job description</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="flex-shrink-0 w-5 h-5 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center font-bold text-xs">3</span>
+                                <span>Get instant AI analysis</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Grid Layout -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-8 mb-12">
+            <!-- Upload Section -->
+            <div class="xl:col-span-8 space-y-6">
+                <!-- Resume Upload Card -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden animate-slide-up hover:shadow-md transition-shadow">
+                    <div class="bg-gradient-to-r from-blue-50 to-cyan-50 border-b border-slate-200 px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center shadow-sm">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">📄 Resume Upload</h3>
+                                <p class="text-xs text-slate-600">PDF, DOCX, or TXT • Max 50MB</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6">
+                        <input type="file" id="resumeFile" accept=".pdf,.docx,.txt" class="hidden" onchange="handleResumeUpload(event)">
+                        <label for="resumeFile" class="group relative block">
+                            <div class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-8 lg:p-12 text-center cursor-pointer transition-all duration-300 hover:bg-blue-50 relative overflow-hidden">
+                                <!-- Animated Background -->
+                                <div class="absolute inset-0 bg-gradient-to-r from-blue-500/0 via-blue-500/5 to-blue-500/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
+                                
+                                <!-- Content -->
+                                <div class="relative z-10">
+                                    <div class="w-16 h-16 lg:w-20 lg:h-20 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center transform group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
+                                        <svg class="w-8 h-8 lg:w-10 lg:h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                        </svg>
+                                    </div>
+                                    <h4 class="text-lg lg:text-xl font-bold text-slate-900 mb-2 group-hover:text-blue-600 transition-colors">
+                                        🎯 Drop your resume here
+                                    </h4>
+                                    <p class="text-sm lg:text-base text-slate-600 mb-4">or <span class="text-blue-600 font-semibold">click to browse</span> files</p>
+                                    <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
+                                        <span class="bg-slate-100 px-3 py-1 rounded-full font-medium">.PDF</span>
+                                        <span class="bg-slate-100 px-3 py-1 rounded-full font-medium">.DOCX</span>
+                                        <span class="bg-slate-100 px-3 py-1 rounded-full font-medium">.TXT</span>
+                                        <span class="text-slate-400">•</span>
+                                        <span class="font-medium">Max 50MB</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                        <div id="resumeStatus" class="mt-4 text-sm"></div>
+                    </div>
+                </div>
+
+                <!-- Job Description Card -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden animate-slide-up hover:shadow-md transition-shadow" style="animation-delay: 0.1s;">
+                    <div class="bg-gradient-to-r from-cyan-50 to-purple-50 border-b border-slate-200 px-6 py-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-cyan-500 rounded-lg flex items-center justify-center shadow-sm">
+                                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-900">💼 Job Description</h3>
+                                    <p class="text-xs text-slate-600">Paste the target job posting</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-slate-500 font-medium" id="charCount">0 characters</span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 sm:p-6">
+                        <div class="relative">
+                            <textarea 
+                                id="jobDescription" 
+                                placeholder="Paste job description here..."
+                                class="w-full min-h-[120px] bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 pb-12 text-slate-900 placeholder-slate-400 text-sm resize-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none focus:bg-white transition-all overflow-hidden"
+                                onchange="handleJobTextChange()"
+                                oninput="autoResizeTextarea(this); handleJobTextChange(); updateCharCount()"
+                                rows="4"
+                            ></textarea>
+                            <div class="absolute bottom-3 right-3 flex gap-2 pointer-events-auto">
+                                <button onclick="clearJobDescription()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all shadow-sm">
+                                    🗑️ Clear
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between">
+                            <div id="jobStatus" class="text-sm"></div>
+                            <div class="flex items-center gap-2 text-xs text-slate-500">
+                                <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="font-medium">More details = Better analysis</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Settings Card -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden animate-slide-up hover:shadow-md transition-shadow" style="animation-delay: 0.2s;">
+                    <div class="bg-gradient-to-r from-purple-50 to-pink-50 border-b border-slate-200 px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center shadow-sm">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">⚙️ Analysis Settings</h3>
+                                <p class="text-xs text-slate-600">Customize your preferences</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6">
+                        <label class="block text-sm font-semibold mb-2 text-slate-700">🌐 Output Language</label>
+                        <select id="language" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 focus:outline-none focus:bg-white transition-all font-medium" aria-label="Select analysis language">
+                            <option value="English">🇬🇧 English</option>
+                            <option value="Hindi">🇮🇳 Hindi (हिंदी)</option>
+                            <option value="French">🇫🇷 French (Français)</option>
+                            <option value="Spanish">🇪🇸 Spanish (Español)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Sidebar -->
+            <div class="xl:col-span-4 space-y-4">
+                <!-- Stats Card -->
+                <div class="bg-gradient-to-br from-slate-800/80 to-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.3s;">
+                    <h4 class="text-sm font-semibold text-gray-400 mb-4">Quick Stats</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-400">Files Ready</span>
+                            <span class="text-lg font-bold text-cyan-400" id="filesReady">0/2</span>
+                        </div>
+                        <div class="w-full bg-slate-700/30 rounded-full h-2">
+                            <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-cyan-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primary Action -->
+                <button onclick="analyzeDocuments()" class="w-full group relative overflow-hidden bg-gradient-to-r from-blue-600 via-cyan-600 to-blue-600 hover:from-blue-500 hover:via-cyan-500 hover:to-blue-500 text-white font-bold py-5 px-6 rounded-2xl transition-all transform hover:scale-[1.02] hover:shadow-2xl hover:shadow-cyan-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 animate-slide-up" style="animation-delay: 0.4s;" id="analyzeBtn" disabled>
+                    <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
+                    <span class="relative flex items-center justify-center gap-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        <span class="text-lg">Analyze Now</span>
+                    </span>
+                </button>
+
+                <!-- Clear Button -->
+                <button onclick="clearAll()" class="w-full bg-slate-700/50 hover:bg-slate-700 border border-slate-600/50 text-white font-semibold py-3 px-6 rounded-xl transition-all">
+                    <span class="flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        Clear All
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingContainer" class="hidden text-center mb-12">
+            <div class="inline-block">
+                <div class="animate-spin">
+                    <svg class="w-12 h-12 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+            </div>
+            <p class="mt-4 text-lg text-gray-300">Analyzing your documents with AI...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsContainer" class="hidden">
+            <!-- 🎯 HERO SCORE BANNER -->
+            <div class="relative overflow-hidden bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-3xl p-1 mb-8 animate-slide-up shadow-2xl">
+                <div class="bg-slate-900 rounded-[22px] p-8">
+                    <div class="text-center mb-6">
+                        <h2 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 mb-2">
+                            🎯 RESUME ANALYSIS SCORE
+                        </h2>
+                        <p class="text-gray-400 text-lg">AI-Powered Comprehensive Evaluation</p>
+                    </div>
+                    
+                    <!-- Score Cards Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                        <!-- Overall Match -->
+                        <div class="group relative bg-gradient-to-br from-blue-500/20 to-blue-600/10 border-2 border-blue-500/40 rounded-2xl p-6 text-center transform hover:scale-105 transition-all duration-300 animate-slide-up shadow-xl hover:shadow-blue-500/50">
+                            <div class="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="relative">
+                                <div class="text-5xl font-black text-blue-400 mb-2 drop-shadow-glow" id="overallScore">0</div>
+                                <div class="text-xs text-blue-300 font-bold uppercase tracking-wider mb-1">Overall</div>
+                                <p class="text-sm text-gray-400 font-semibold">Match Score</p>
+                            </div>
+                        </div>
+
+                        <!-- Skill Match -->
+                        <div class="group relative bg-gradient-to-br from-cyan-500/20 to-cyan-600/10 border-2 border-cyan-500/40 rounded-2xl p-6 text-center transform hover:scale-105 transition-all duration-300 animate-slide-up shadow-xl hover:shadow-cyan-500/50" style="animation-delay: 0.1s">
+                            <div class="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="relative">
+                                <div class="text-5xl font-black text-cyan-400 mb-2 drop-shadow-glow" id="skillScore">0</div>
+                                <div class="text-xs text-cyan-300 font-bold uppercase tracking-wider mb-1">Skills</div>
+                                <p class="text-sm text-gray-400 font-semibold">Match Rate</p>
+                            </div>
+                        </div>
+
+                        <!-- Experience Fit -->
+                        <div class="group relative bg-gradient-to-br from-purple-500/20 to-purple-600/10 border-2 border-purple-500/40 rounded-2xl p-6 text-center transform hover:scale-105 transition-all duration-300 animate-slide-up shadow-xl hover:shadow-purple-500/50" style="animation-delay: 0.2s">
+                            <div class="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="relative">
+                                <div class="text-5xl font-black text-purple-400 mb-2 drop-shadow-glow" id="experienceScore">0</div>
+                                <div class="text-xs text-purple-300 font-bold uppercase tracking-wider mb-1">Experience</div>
+                                <p class="text-sm text-gray-400 font-semibold">Fit Level</p>
+                            </div>
+                        </div>
+
+                        <!-- ATS Score -->
+                        <div class="group relative bg-gradient-to-br from-green-500/20 to-green-600/10 border-2 border-green-500/40 rounded-2xl p-6 text-center transform hover:scale-105 transition-all duration-300 animate-slide-up shadow-xl hover:shadow-green-500/50" style="animation-delay: 0.3s">
+                            <div class="absolute inset-0 bg-gradient-to-br from-green-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="relative">
+                                <div class="text-5xl font-black text-green-400 mb-2 drop-shadow-glow" id="atsScore">0</div>
+                                <div class="text-xs text-green-300 font-bold uppercase tracking-wider mb-1">ATS</div>
+                                <p class="text-sm text-gray-400 font-semibold">Pass Rate</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Analysis Header -->
+            <div class="bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-purple-500/10 border border-slate-700/50 rounded-2xl p-6 mb-8 animate-slide-up">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white mb-2">📊 Detailed Analysis Report</h2>
+                        <p class="text-gray-400 text-sm">Comprehensive AI-powered resume evaluation</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="downloadReport('pdf')" class="flex items-center gap-2 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white font-semibold py-2.5 px-5 rounded-lg transition-all transform hover:scale-105 shadow-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            PDF
+                        </button>
+                        <button onclick="downloadReport('docx')" class="flex items-center gap-2 bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white font-semibold py-2.5 px-5 rounded-lg transition-all transform hover:scale-105 shadow-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            Word
+                        </button>
+                        <button onclick="downloadReport('excel')" class="flex items-center gap-2 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold py-2.5 px-5 rounded-lg transition-all transform hover:scale-105 shadow-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 📋 EXECUTIVE SUMMARY -->
+            <div class="relative bg-gradient-to-br from-indigo-900/40 via-purple-900/30 to-pink-900/40 backdrop-blur-xl border-2 border-indigo-500/30 rounded-3xl p-8 shadow-2xl mb-8 animate-slide-up overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-3xl"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-14 h-14 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
+                            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
+                                📋 EXECUTIVE SUMMARY
+                            </h3>
+                            <p class="text-gray-400 text-sm font-semibold">AI-Generated Key Insights</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/50 backdrop-blur-sm border border-slate-700/30 rounded-2xl p-6">
+                        <p id="summary" class="text-gray-200 leading-relaxed text-lg font-medium"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Sections -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
+                <!-- Key Strengths - ENHANCED -->
+                <div class="relative bg-gradient-to-br from-green-900/40 to-emerald-900/40 backdrop-blur-xl border-4 border-green-500/30 rounded-3xl shadow-2xl overflow-hidden animate-slide-up group hover:scale-[1.02] hover:border-green-400/50 transition-all duration-300">
+                    <div class="absolute inset-0 bg-gradient-to-r from-green-600/10 via-emerald-600/10 to-green-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <div class="relative bg-gradient-to-r from-green-500/30 to-emerald-500/30 border-b-4 border-green-400/40 px-8 py-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg shadow-green-500/50">
+                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-300 to-emerald-300">💪 KEY STRENGTHS</h3>
+                        </div>
+                    </div>
+                    <div class="relative p-8">
+                        <ul id="strengths" class="space-y-4"></ul>
+                    </div>
+                </div>
+
+                <!-- Areas for Improvement - ENHANCED -->
+                <div class="relative bg-gradient-to-br from-orange-900/40 to-yellow-900/40 backdrop-blur-xl border-4 border-orange-500/30 rounded-3xl shadow-2xl overflow-hidden animate-slide-up group hover:scale-[1.02] hover:border-orange-400/50 transition-all duration-300">
+                    <div class="absolute inset-0 bg-gradient-to-r from-orange-600/10 via-yellow-600/10 to-orange-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <div class="relative bg-gradient-to-r from-orange-500/30 to-yellow-500/30 border-b-4 border-orange-400/40 px-8 py-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-yellow-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/50 animate-pulse">
+                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-300 to-yellow-300">🎯 AREAS FOR IMPROVEMENT</h3>
+                        </div>
+                    </div>
+                    <div class="relative p-8">
+                        <ul id="gaps" class="space-y-4"></ul>
+                    </div>
+                </div>
+
+                <!-- Recommendations - ENHANCED -->
+                <div class="relative bg-gradient-to-br from-blue-900/40 to-cyan-900/40 backdrop-blur-xl border-4 border-blue-500/30 rounded-3xl shadow-2xl overflow-hidden animate-slide-up group hover:scale-[1.02] hover:border-blue-400/50 transition-all duration-300">
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-cyan-600/10 to-blue-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <div class="relative bg-gradient-to-r from-blue-500/30 to-cyan-500/30 border-b-4 border-blue-400/40 px-8 py-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/50">
+                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-cyan-300">💡 AI RECOMMENDATIONS</h3>
+                        </div>
+                    </div>
+                    <div class="relative p-8">
+                        <ul id="suggestions" class="space-y-4"></ul>
+                    </div>
+                </div>
+
+                <!-- Matched Skills - ENHANCED -->
+                <div class="relative bg-gradient-to-br from-purple-900/40 to-pink-900/40 backdrop-blur-xl border-4 border-transparent rounded-3xl shadow-2xl overflow-hidden animate-slide-up group hover:scale-[1.02] transition-all duration-300"
+                     style="background-image: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(236, 72, 153, 0.15) 100%);">
+                    <div class="absolute inset-0 bg-gradient-to-r from-purple-600/20 via-pink-600/20 to-purple-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <div class="relative bg-gradient-to-r from-purple-500/30 to-pink-500/30 border-b-4 border-purple-400/40 px-8 py-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg shadow-purple-500/50 group-hover:shadow-purple-500/70 group-hover:scale-110 transition-all duration-300">
+                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-300 via-pink-300 to-purple-300">✅ MATCHED SKILLS</h3>
+                                <p class="text-sm text-purple-200/80 font-semibold mt-1">Skills you already have! 🎯</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative p-8">
+                        <div id="matchedSkills" class="flex flex-wrap gap-3"></div>
+                        <p id="matchedSkillsEmpty" class="text-gray-400 text-base font-semibold hidden">No matched skills found</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Missing Skills - ENHANCED -->
+            <div class="relative bg-gradient-to-br from-red-900/40 to-orange-900/40 backdrop-blur-xl border-4 border-transparent rounded-3xl shadow-2xl overflow-hidden mb-8 animate-slide-up group hover:scale-[1.02] transition-all duration-300"
+                 style="background-image: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(249, 115, 22, 0.15) 100%);">
+                <div class="absolute inset-0 bg-gradient-to-r from-red-600/20 via-orange-600/20 to-red-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div class="relative bg-gradient-to-r from-red-500/30 to-orange-500/30 border-b-4 border-red-400/40 px-8 py-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-red-500/50 group-hover:shadow-red-500/70 group-hover:scale-110 transition-all duration-300 animate-pulse">
+                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-300 via-orange-300 to-red-300">⚠️ SKILLS TO ACQUIRE</h3>
+                            <p class="text-sm text-red-200/80 font-semibold mt-1">Focus areas for improvement 📚</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative p-8">
+                    <div id="missingSkills" class="flex flex-wrap gap-3"></div>
+                    <p id="missingSkillsEmpty" class="text-green-400 text-base font-bold hidden">🎉 Great! No missing skills detected</p>
+                    <div id="missingSkillsJump" class="hidden mt-6 flex justify-end">
+                        <button onclick="document.getElementById('skillGapSection').scrollIntoView({behavior:'smooth', block:'start'})" class="text-cyan-400 hover:text-cyan-300 font-bold text-sm flex items-center gap-2 group transition-all">
+                            View Learning Roadmap
+                            <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Skill Gap Analyzer Section -->
+            <div id="skillGapSection" class="relative bg-gradient-to-br from-slate-900/80 to-slate-800/80 backdrop-blur-xl border-4 border-cyan-500/30 rounded-3xl shadow-2xl overflow-hidden mb-8 hidden animate-slide-up">
+                <div class="relative bg-gradient-to-r from-blue-600/30 to-cyan-600/30 border-b-4 border-cyan-400/40 px-8 py-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg shadow-cyan-500/50">
+                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-cyan-300 to-teal-300">🚀 SKILL GAP ACTION PLAN</h3>
+                            <p class="text-sm text-cyan-200/80 font-semibold mt-1">Your roadmap to bridge the missing skills</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-8">
+                    <!-- Timeline & Overview -->
+                    <div class="mb-8 p-6 bg-slate-800/50 rounded-2xl border border-slate-700/50">
+                        <h4 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Estimated Time to Bridge Gap
+                        </h4>
+                        <div class="text-3xl font-black text-cyan-400 mb-2" id="skillGapTimeline">-- Weeks</div>
+                    </div>
+
+                    <!-- Skills to Learn -->
+                    <h4 class="text-lg font-bold text-white mb-4">Core Skills to Learn</h4>
+                    <div id="skillsToLearn" class="flex flex-wrap gap-3 mb-8">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <!-- Resources -->
+                    <h4 class="text-lg font-bold text-white mb-4">Recommended Resources</h4>
+                    <div id="recommendedResources" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Additional Insights Section -->
+            <div id="additionalInsights" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 hidden">
+                <!-- ATS Compatibility -->
+                <div class="bg-gradient-to-br from-slate-800/80 to-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-xl p-6 animate-slide-up">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                        </div>
+                        <h4 class="font-bold text-white">ATS Compatibility</h4>
+                    </div>
+                    <p id="atsCompatibility" class="text-gray-300 text-sm"></p>
+                </div>
+
+                <!-- Format Quality -->
+                <div class="bg-gradient-to-br from-slate-800/80 to-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-xl p-6 animate-slide-up">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <h4 class="font-bold text-white">Format Quality</h4>
+                    </div>
+                    <p id="formatQuality" class="text-gray-300 text-sm"></p>
+                </div>
+
+                <!-- Keywords Density -->
+                <div class="bg-gradient-to-br from-slate-800/80 to-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-xl p-6 animate-slide-up">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"></path>
+                            </svg>
+                        </div>
+                        <h4 class="font-bold text-white">Keywords Density</h4>
+                    </div>
+                    <p id="keywordsDensity" class="text-gray-300 text-sm"></p>
+                </div>
+            </div>
+
+            <!-- Career Path & Learning Resources Section -->
+            <div id="careerSection" class="space-y-6 mb-8 hidden">
+                <!-- Career Level & Experience Match -->
+                <div class="bg-gradient-to-br from-indigo-900/30 to-slate-800/40 backdrop-blur-xl border border-indigo-500/30 rounded-2xl overflow-hidden animate-slide-up">
+                    <div class="bg-gradient-to-r from-indigo-600/20 to-purple-600/20 px-6 py-4 border-b border-indigo-500/20">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-indigo-500/30 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">🎯 Career Path Analysis</h3>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- Experience Level -->
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-600/30">
+                                <div class="text-sm text-gray-400 mb-2">Experience Level</div>
+                                <div id="experienceLevel" class="text-2xl font-bold text-indigo-400">-</div>
+                                <div id="experienceLevelDesc" class="text-xs text-gray-500 mt-2">Based on resume analysis</div>
+                            </div>
+                            <!-- Job Level Match -->
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-600/30">
+                                <div class="text-sm text-gray-400 mb-2">Job Level Match</div>
+                                <div id="jobLevelMatch" class="text-2xl font-bold text-purple-400">-</div>
+                                <div id="jobLevelMatchDesc" class="text-xs text-gray-500 mt-2">Resume vs job requirements</div>
+                            </div>
+                            <!-- Years of Experience -->
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-600/30">
+                                <div class="text-sm text-gray-400 mb-2">Estimated Experience</div>
+                                <div id="yearsExperience" class="text-2xl font-bold text-cyan-400">-</div>
+                                <div class="text-xs text-gray-500 mt-2">Years in industry</div>
+                            </div>
+                        </div>
+                        <!-- Career Progression Suggestions -->
+                        <div id="careerProgression" class="mt-6 p-5 bg-indigo-500/10 rounded-xl border border-indigo-500/20">
+                            <h4 class="font-semibold text-indigo-300 mb-3 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                                </svg>
+                                Career Progression Recommendations
+                            </h4>
+                            <ul id="careerProgressionList" class="space-y-2 text-gray-300 text-sm"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Learning Resources & Skill Development -->
+                <div class="bg-gradient-to-br from-emerald-900/30 to-slate-800/40 backdrop-blur-xl border border-emerald-500/30 rounded-2xl overflow-hidden animate-slide-up">
+                    <div class="bg-gradient-to-r from-emerald-600/20 to-teal-600/20 px-6 py-4 border-b border-emerald-500/20">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-emerald-500/30 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">📚 Learning Path & Skill Development</h3>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div id="learningResources" class="space-y-4"></div>
+                        <div id="learningResourcesEmpty" class="text-center py-8 text-gray-500 hidden">
+                            <svg class="w-16 h-16 mx-auto mb-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <p>No learning resources available</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interview Preparation Section -->
+            <div id="interviewPrepSection" class="mb-8 hidden">
+                <div class="bg-gradient-to-br from-amber-900/30 to-slate-800/40 backdrop-blur-xl border border-amber-500/30 rounded-2xl overflow-hidden animate-slide-up">
+                    <div class="bg-gradient-to-r from-amber-600/20 to-orange-600/20 px-6 py-4 border-b border-amber-500/20">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-amber-500/30 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">🎤 Interview Preparation Guide</h3>
+                        </div>
+                    </div>
+                    <div class="p-6 space-y-6">
+                        <!-- Common Questions -->
+                        <div>
+                            <h4 class="font-semibold text-amber-300 mb-4 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                Potential Interview Questions
+                            </h4>
+                            <div id="interviewQuestions" class="space-y-3"></div>
+                        </div>
+                        <!-- STAR Method Tips -->
+                        <div id="starMethodTips" class="p-5 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                            <h4 class="font-semibold text-amber-300 mb-3 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                                </svg>
+                                STAR Method Tips
+                            </h4>
+                            <div class="text-gray-300 text-sm space-y-2">
+                                <p><strong class="text-amber-400">S</strong>ituation: Set the context for your story</p>
+                                <p><strong class="text-amber-400">T</strong>ask: Describe your responsibility in that situation</p>
+                                <p><strong class="text-amber-400">A</strong>ction: Explain the steps you took to address it</p>
+                                <p><strong class="text-amber-400">R</strong>esult: Share what outcomes your actions achieved</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Salary & Market Insights Section -->
+            <div id="salaryInsightsSection" class="mb-8 hidden">
+                <div class="bg-gradient-to-br from-rose-900/30 to-slate-800/40 backdrop-blur-xl border border-rose-500/30 rounded-2xl overflow-hidden animate-slide-up">
+                    <div class="bg-gradient-to-r from-rose-600/20 to-pink-600/20 px-6 py-4 border-b border-rose-500/20">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-rose-500/30 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">💰 Salary & Market Insights</h3>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                            <!-- Estimated Salary Range -->
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-600/30">
+                                <div class="text-sm text-gray-400 mb-2">Estimated Salary Range</div>
+                                <div id="salaryRange" class="text-xl font-bold text-rose-400">-</div>
+                                <div class="text-xs text-gray-500 mt-2">Based on skills & experience</div>
+                            </div>
+                            <!-- Market Demand -->
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-600/30">
+                                <div class="text-sm text-gray-400 mb-2">Market Demand</div>
+                                <div id="marketDemand" class="text-xl font-bold text-green-400">-</div>
+                                <div class="text-xs text-gray-500 mt-2">Current industry demand</div>
+                            </div>
+                            <!-- Competition Level -->
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-600/30">
+                                <div class="text-sm text-gray-400 mb-2">Competition Level</div>
+                                <div id="competitionLevel" class="text-xl font-bold text-orange-400">-</div>
+                                <div class="text-xs text-gray-500 mt-2">Applicant competition</div>
+                            </div>
+                        </div>
+                        <!-- Industry Insights -->
+                        <div id="industryInsights" class="p-5 bg-rose-500/10 rounded-xl border border-rose-500/20">
+                            <h4 class="font-semibold text-rose-300 mb-3 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                                Industry-Specific Insights
+                            </h4>
+                            <ul id="industryInsightsList" class="space-y-2 text-gray-300 text-sm"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Items & Next Steps -->
+            <div id="actionItemsSection" class="mb-8 hidden">
+                <div class="bg-gradient-to-br from-violet-900/30 to-slate-800/40 backdrop-blur-xl border border-violet-500/30 rounded-2xl overflow-hidden animate-slide-up">
+                    <div class="bg-gradient-to-r from-violet-600/20 to-fuchsia-600/20 px-6 py-4 border-b border-violet-500/20">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-violet-500/30 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-violet-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">✅ Action Items & Next Steps</h3>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-3">
+                            <div id="actionItemsList" class="space-y-3"></div>
+                        </div>
+                        <!-- Quick Actions -->
+                        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <button onclick="enhanceResume()" class="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-lg">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                                Enhance Resume
+                            </button>
+                            <button onclick="generateCoverLetter()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-lg">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Cover Letter
+                            </button>
+                            <button onclick="window.location.href='/interview-prep'" class="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-lg">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                                </svg>
+                                Interview Prep
+                            </button>
+                            <button onclick="window.location.href='/job-tracker'" class="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-lg">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                </svg>
+                                Track Application
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include "footer.html" %}
+
+    <!-- Modals -->
+    <div id="enhancedModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-8 max-w-2xl w-full max-h-96 overflow-y-auto">
+            <h3 class="text-2xl font-bold text-cyan-400 mb-4">Enhanced Resume</h3>
+            <div id="enhancedContent" class="text-gray-300 whitespace-pre-wrap leading-relaxed mb-6 max-h-64 overflow-y-auto"></div>
+            <div class="flex gap-4">
+                <button onclick="copyText('enhancedContent')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg">Copy</button>
+                <button onclick="closeModal('enhancedModal')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-lg">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="coverLetterModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-8 max-w-2xl w-full max-h-96 overflow-y-auto">
+            <h3 class="text-2xl font-bold text-cyan-400 mb-4">Generated Cover Letter</h3>
+            <div id="coverLetterContent" class="text-gray-300 whitespace-pre-wrap leading-relaxed mb-6 max-h-64 overflow-y-auto"></div>
+            <div class="flex gap-4">
+                <button onclick="copyText('coverLetterContent')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg">Copy</button>
+                <button onclick="closeModal('coverLetterModal')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-lg">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="interviewModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-8 max-w-2xl w-full max-h-96 overflow-y-auto">
+            <h3 class="text-2xl font-bold text-cyan-400 mb-4">Mock Interview Questions</h3>
+            <div id="interviewContent" class="text-gray-300 mb-6 max-h-64 overflow-y-auto"></div>
+            <button onclick="closeModal('interviewModal')" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-lg">Close</button>
+        </div>
+    </div>
+
+    <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+    
+    <!-- CRITICAL FIX: Force skills to display after analysis and handle guest logic -->
+    <script>
+    console.log("🔧 Guest & Skills Display Fix Loaded");
+    
+    // Override the displayResults function to ensure skills always show and handle guest limits
+    window.addEventListener('load', function() {
+        // Check if guest already used analysis
+        if (localStorage.getItem('guestAnalysisUsed') === 'true') {
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            if (analyzeBtn) {
+                analyzeBtn.innerHTML = `
+                    <span class="relative flex items-center justify-center gap-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                        </svg>
+                        <span class="text-lg">Sign Up to Unlock More</span>
+                    </span>
+                `;
+                analyzeBtn.onclick = function(e) {
+                    e.preventDefault();
+                    document.getElementById('signUpModal').classList.remove('hidden');
+                };
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        const originalFetch = window.fetch;
+        window.fetch = function(...args) {
+            // Intercept and rewrite URLs for guest endpoints
+            if (typeof args[0] === 'string') {
+                if (args[0].includes('/api/upload')) {
+                    args[0] = args[0].replace('/api/upload', '/api/guest-upload');
+                } else if (args[0].includes('/api/analyze')) {
+                    args[0] = args[0].replace('/api/analyze', '/api/guest-analyze');
+                    
+                    // Check if they are trying to analyze when they already did
+                    if (localStorage.getItem('guestAnalysisUsed') === 'true') {
+                        document.getElementById('signUpModal').classList.remove('hidden');
+                        return Promise.reject(new Error("Guest limit reached"));
+                    }
+                }
+            }
+
+            return originalFetch.apply(this, args).then(response => {
+                const clonedResponse = response.clone();
+                if (args[0].includes('/api/guest-analyze')) {
+                    clonedResponse.json().then(data => {
+                        if (data.success && data.analysis) {
+                            console.log("✅ Analysis received:", data.analysis);
+                            
+                            // Set guest flag
+                            localStorage.setItem('guestAnalysisUsed', 'true');
+                            
+                            // Change button text
+                            const analyzeBtn = document.getElementById('analyzeBtn');
+                            if (analyzeBtn) {
+                                setTimeout(() => {
+                                    analyzeBtn.innerHTML = `
+                                        <span class="relative flex items-center justify-center gap-3">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                                            </svg>
+                                            <span class="text-lg">Sign Up to Unlock More</span>
+                                        </span>
+                                    `;
+                                    analyzeBtn.onclick = function(e) {
+                                        e.preventDefault();
+                                        document.getElementById('signUpModal').classList.remove('hidden');
+                                    };
+                                }, 1000);
+                            }
+                            
+                            // Show sign up modal after 10 seconds of viewing results
+                            setTimeout(() => {
+                                document.getElementById('signUpModal').classList.remove('hidden');
+                            }, 10000);
+
+                            // Force display skills after a short delay
+                            setTimeout(() => {
+                                forceDisplaySkills(data.analysis);
+                            }, 1000);
+                        }
+                    }).catch(e => console.error("Error parsing response:", e));
+                }
+                return response;
+            });
+        };
+    });
+    
+    function forceDisplaySkills(analysis) {
+        console.log("🚀 Force displaying skills...");
+        
+        // Matched Skills
+        const matchedContainer = document.getElementById("matchedSkills");
+        const matchedSkills = analysis.matched_skills || [];
+        
+        if (matchedContainer) {
+            console.log(`Found ${matchedSkills.length} matched skills`);
+            
+            if (matchedSkills.length > 0) {
+                // Clear container
+                matchedContainer.innerHTML = "";
+                
+                // Add each skill
+                matchedSkills.forEach((skill, index) => {
+                    if (skill && skill.trim()) {
+                        const skillTag = document.createElement("span");
+                        skillTag.className = "inline-block px-4 py-2 m-1 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/50 rounded-full text-green-300 font-semibold text-sm shadow-lg hover:scale-105 transition-transform";
+                        skillTag.innerHTML = `<span class="mr-1">✓</span>${skill.trim()}`;
+                        matchedContainer.appendChild(skillTag);
+                    }
+                });
+                
+                console.log(`✅ Added ${matchedContainer.children.length} matched skill tags`);
+                
+                // Hide empty message
+                const emptyEl = document.getElementById("matchedSkillsEmpty");
+                if (emptyEl) emptyEl.classList.add("hidden");
+            } else {
+                console.warn("⚠️ No matched skills in array");
+            }
+        } else {
+            console.error("❌ matchedSkills container not found!");
+        }
+        
+        // Missing Skills
+        const missingContainer = document.getElementById("missingSkills");
+        const missingSkills = analysis.missing_skills || [];
+        
+        if (missingContainer) {
+            console.log(`Found ${missingSkills.length} missing skills`);
+            
+            if (missingSkills.length > 0) {
+                // Clear container
+                missingContainer.innerHTML = "";
+                
+                // Add each skill
+                missingSkills.forEach((skill, index) => {
+                    if (skill && skill.trim()) {
+                        const skillTag = document.createElement("span");
+                        skillTag.className = "inline-block px-4 py-2 m-1 bg-gradient-to-r from-red-500/20 to-rose-500/20 border border-red-500/50 rounded-full text-red-300 font-semibold text-sm shadow-lg hover:scale-105 transition-transform";
+                        skillTag.innerHTML = `<span class="mr-1">✗</span>${skill.trim()}`;
+                        missingContainer.appendChild(skillTag);
+                    }
+                });
+                
+                console.log(`✅ Added ${missingContainer.children.length} missing skill tags`);
+                
+                // Hide empty message
+                const emptyEl = document.getElementById("missingSkillsEmpty");
+                if (emptyEl) emptyEl.classList.add("hidden");
+            } else {
+                console.warn("⚠️ No missing skills in array");
+            }
+        } else {
+            console.error("❌ missingSkills container not found!");
+        }
+    }
+    
+    // Auto-resize textarea based on content
+    function autoResizeTextarea(textarea) {
+        // Reset height to recalculate
+        textarea.style.height = 'auto';
+        
+        // Set new height based on content, with min (120px) and max (600px)
+        const scrollHeight = textarea.scrollHeight;
+        const newHeight = Math.min(Math.max(scrollHeight, 120), 600);
+        textarea.style.height = newHeight + 'px';
+    }
+    
+    // Clear job description function
+    function clearJobDescription() {
+        const textarea = document.getElementById('jobDescription');
+        if (textarea) {
+            textarea.value = '';
+            textarea.style.height = '120px'; // Reset to minimum height
+            handleJobTextChange();
+            updateCharCount();
+        }
+    }
+    
+    // Initialize textarea on page load
+    window.addEventListener('load', function() {
+        const textarea = document.getElementById('jobDescription');
+        if (textarea && textarea.value) {
+            autoResizeTextarea(textarea);
+        }
+    });
+    </script>
+
+    <!-- Sign Up Prompt Modal -->
+    <div id="signUpModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-8 max-w-md w-full relative overflow-hidden shadow-2xl animate-slide-up">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 left-0 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl"></div>
+            
+            <button onclick="document.getElementById('signUpModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            
+            <div class="text-center relative z-10 mb-8 mt-4">
+                <div class="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl mx-auto flex items-center justify-center mb-6 shadow-lg shadow-orange-500/30 transform -rotate-6">
+                    <span class="text-3xl">🚀</span>
+                </div>
+                <h3 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-400 mb-2">Unlock Unlimited AI</h3>
+                <p class="text-gray-300 text-lg">Your free trial is complete! Sign up now to save your results and unlock advanced features.</p>
+            </div>
+            
+            <div class="space-y-4 relative z-10 mb-8">
+                <div class="flex items-center gap-3 text-gray-300">
+                    <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <span>Unlimited Resume Analyses</span>
+                </div>
+                <div class="flex items-center gap-3 text-gray-300">
+                    <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <span>AI Cover Letter Generator</span>
+                </div>
+                <div class="flex items-center gap-3 text-gray-300">
+                    <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <span>Mock Interviews & Career Roadmap</span>
+                </div>
+            </div>
+            
+            <div class="space-y-3 relative z-10">
+                <a href="/register" class="flex items-center justify-center w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold py-4 rounded-xl transition-all shadow-lg hover:shadow-orange-500/25 transform hover:-translate-y-0.5 text-lg">
+                    Create Free Account
+                </a>
+                <a href="/login" class="flex items-center justify-center w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-all border border-slate-700 hover:border-slate-600">
+                    Already have an account? Login
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

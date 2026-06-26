@@ -296,7 +296,7 @@ function analyzeDocuments() {
       <div id="analyzeBar" style="height:100%;background:linear-gradient(90deg,#6366f1,#a78bfa);border-radius:3px;width:0;transition:width .6s ease;"></div>
     </div>
     <p id="analyzeStatusText" style="color:#64748b;font-family:Poppins,sans-serif;font-size:.8rem;margin:0;">
-      Powered by Gemini AI
+      Powered by ResumeInsight
     </p>
   `
   document.body.appendChild(overlay)

@@ -93,7 +93,7 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='script.js') }}"></script>
     <script>
         function closeModal() {
             document.getElementById('toolModal').classList.add('hidden');
