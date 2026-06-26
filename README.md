@@ -1,9 +1,11 @@
 # 🚀 ResumeInsight - AI-Powered Resume Analysis Platform
 
 <div align="center">
-  <img src="static/logo.svg" alt="ResumeInsight Logo" width="200"/>
+  <img src="static/logo.png" alt="ResumeInsight Logo" width="200"/>
   
-  **The most advanced AI-powered resume analysis and enhancement platform**
+  <br/>
+  <strong>The most advanced AI-powered resume analysis and enhancement platform</strong>
+  <br/><br/>
   
   [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://python.org)
   [![Flask](https://img.shields.io/badge/Flask-2.0+-green.svg)](https://flask.palletsprojects.com)
@@ -11,47 +13,59 @@
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 </div>
 
+---
+
+## 👨‍💻 Author
+
+**Ankit Raj**
+- 💼 **LinkedIn**: [linkedin.com/in/ankit2006raj](https://www.linkedin.com/in/ankit2006raj)
+- 🐙 **GitHub**: [github.com/Ankit2006Raj](https://github.com/Ankit2006Raj)
+- ✉️ **Email**: [ankit9905163014@gmail.com](mailto:ankit9905163014@gmail.com)
+
+---
+
 ## ✨ Features
 
 ### 🎯 Core Analysis Features
-- **AI-Powered Resume Analysis** - Comprehensive analysis using Google Gemini 2.5 Flash
-- **Job Description Matching** - Smart matching against job requirements
-- **ATS Score Calculation** - Applicant Tracking System compatibility scoring
-- **Skill Gap Analysis** - Identify missing skills and strengths
-- **Multi-language Support** - Analysis in English, Hindi, French, Spanish
+- **AI-Powered Resume Analysis** - Comprehensive, deeply detailed analysis using Google Gemini 2.5 Flash.
+- **Job Description Matching** - Smart matching against job requirements to identify exact keyword overlaps.
+- **ATS Score Calculation** - Applicant Tracking System compatibility and formatting scoring.
+- **Skill Gap Analysis** - Identifies missing skills, matched skills, and highlights core strengths.
+- **Multi-language Support** - Perform analysis in English, Hindi, French, Spanish, and more.
 
 ### 🛠️ AI Tools Suite
-- **Resume Enhancement** - AI-powered resume improvement suggestions
-- **Cover Letter Generation** - Personalized cover letters based on job descriptions
-- **Mock Interview Questions** - AI-generated interview questions
-- **Career Path Predictions** - Future role recommendations
-- **Design Feedback** - Resume formatting and readability analysis
+- **Resume Enhancement** - Line-by-line AI-powered resume improvement suggestions.
+- **Cover Letter Generation** - Personalized, high-converting cover letters based on specific job descriptions.
+- **Mock Interview Questions** - Customized AI-generated interview prep questions tailored to the resume gaps.
+- **Career Path Predictions** - Salary insights, industry trends, and future role recommendations.
 
 ### 📊 Analytics & Reporting
-- **Interactive Dashboard** - Real-time analytics and progress tracking
-- **Multi-format Reports** - Export as PDF, DOCX, or Excel
-- **Historical Analysis** - Track improvement over time
-- **Skill Tracking** - Monitor skill development progress
+- **Interactive Dashboard** - Real-time analytics, dynamic progress tracking, and beautiful data visualizations using Chart.js.
+- **Multi-format Reports** - Export detailed results as PDF, DOCX, or Excel.
+- **Historical Analysis** - Track ATS score improvements over time.
+- **Guest Analysis Flow** - Frictionless "Free Trial" mode allowing users to try the platform without logging in.
 
 ### 🎨 User Experience
-- **Modern Glass-morphism UI** - Beautiful, responsive design
-- **Real-time Notifications** - Instant feedback and status updates
-- **File Upload Support** - PDF, DOCX, TXT file formats
-- **Mobile Responsive** - Works on all devices
+- **Modern UI** - A premium, dynamic interface with stunning blue gradients, subtle glows, and glassmorphism.
+- **Real-time Animations** - Skeleton loaders, smooth transitions, and non-blocking background processing.
+- **File Upload Support** - Highly optimized parsing for PDF, DOCX, and TXT file formats.
+- **100% Mobile Responsive** - Flawless experience across desktop, tablet, and mobile.
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 - Python 3.8 or higher
-- Google Gemini API key
-- Gmail account (for email authentication)
+- Google Gemini API key (`GEMINI_API_KEY`)
+- Gmail account (for email authentication & OTP verification)
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/resumeinsight.git
-   cd resumeinsight
+   git clone https://github.com/Ankit2006Raj/RESUME-INSIGHT.git
+   cd RESUME-INSIGHT
    ```
 
 2. **Install dependencies**
@@ -60,20 +74,12 @@
    ```
 
 3. **Configure environment**
-   ```bash
-   # Copy example .env file
-   cp .env.example .env
-   
-   # Edit .env with your settings
-   nano .env
-   ```
-   
-   **Required .env variables:**
+   Create a `.env` file in the root directory:
    ```env
    # Gemini API
    GEMINI_API_KEY=your_gemini_api_key_here
    
-   # SMTP Email (for authentication)
+   # SMTP Email (for authentication & OTP)
    SMTP_HOST=smtp.gmail.com
    SMTP_PORT=587
    SMTP_USERNAME=your-email@gmail.com
@@ -81,255 +87,76 @@
    SMTP_FROM_EMAIL=your-email@gmail.com
    
    # App Configuration
-   SECRET_KEY=your-secret-key
+   SECRET_KEY=your-secret-key-for-flask
    APP_BASE_URL=http://127.0.0.1:5000
    ```
-   
-   **Get Gmail App Password:**
-   1. Enable 2FA: https://myaccount.google.com/security
-   2. Generate App Password: https://myaccount.google.com/apppasswords
-   3. Use the 16-character password in SMTP_PASSWORD
+   *Note: For Gmail, use an App Password, not your regular account password.*
 
-4. **Verify setup**
-   ```bash
-   python verify_setup.py
-   ```
-
-5. **Initialize database**
+4. **Initialize database**
    ```bash
    python init_database.py
    ```
 
-6. **Run the application**
+5. **Run the application**
    ```bash
    python app.py
    ```
 
-7. **Open in browser**
+6. **Open in browser**
    ```
-   http://127.0.0.1:5000
+   http://127.0.0.1:5002
    ```
 
-### 🐘 PostgreSQL Setup (Optional - Recommended for Production)
+---
 
-For better performance and scalability, migrate to PostgreSQL:
-
-```bash
-# 1. Get Neon DB connection string from https://neon.tech
-# 2. Add to .env
-DATABASE_URL=postgresql://user:pass@host/db?sslmode=require
-
-# 3. Install PostgreSQL driver
-pip install psycopg2-binary
-
-# 4. Run migration (if you have existing SQLite data)
-python migrate_to_postgres.py
-
-# 5. Or initialize fresh database
-python init_database.py
-```
-
-**📚 See [PostgreSQL Migration Guide](POSTGRES_MIGRATION_GUIDE.md) for detailed instructions**
-
-**⚡ See [Quick Start Guide](QUICK_START_POSTGRES.md) for 5-minute setup**
-
-### ☁️ Cloudinary Setup (Recommended for Production)
-
-For persistent file storage on Vercel and other serverless platforms:
-
-```bash
-# 1. Sign up at https://cloudinary.com (Free!)
-# 2. Get your credentials from dashboard
-# 3. Add to .env
-CLOUDINARY_CLOUD_NAME=your-cloud-name
-CLOUDINARY_API_KEY=your-api-key
-CLOUDINARY_API_SECRET=your-api-secret
-
-# 4. Files will automatically be stored in Cloudinary
-```
-
-**Benefits:**
-- ✅ Persistent storage (files won't disappear on Vercel)
-- ✅ Fast CDN delivery globally
-- ✅ 25 GB free storage
-- ✅ Automatic file cleanup
-- ✅ Zero infrastructure management
-
-**📚 Setup Guides:**
-- ⚡ [5-Minute Quick Start](CLOUDINARY_QUICK_START.md)
-- 📖 [Complete Setup Guide](CLOUDINARY_SETUP.md)
-- 🔄 [Database Migration](DATABASE_MIGRATION.md)
-
-### 🧪 Test Authentication
-
-```bash
-# Run comprehensive authentication tests
-python test_auth_flow.py
-```
-
-**Quick Guides:**
-- 📖 [Complete Setup Guide](QUICKSTART.md)
-- 🔐 [Authentication Guide](AUTHENTICATION_COMPLETE_GUIDE.md)
-- ⚙️ [Configuration Details](.env.example)
-
-## 🎯 How to Use
-
-### 1. Register/Login
-- Create a new account or login with existing credentials
-- Access the beautiful dashboard with analytics
-
-### 2. Upload Resume
-- Upload your resume (PDF, DOCX, or TXT)
-- System validates and extracts text automatically
-
-### 3. Add Job Description
-- Paste the job description directly in the text area
-- No file upload needed - just copy and paste
-
-### 4. Analyze & Enhance
-- Get comprehensive AI analysis with scores
-- View matched/missing skills
-- Get actionable improvement suggestions
-- Generate cover letters and interview questions
-
-### 5. Export Reports
-- Download detailed reports in multiple formats
-- Track progress over time
-- Share results with mentors or coaches
-
-## 🏗️ Architecture
+## 🏗️ Architecture & Tech Stack
 
 ### Backend
-- **Flask** - Web framework
-- **SQLAlchemy** - Database ORM
-- **Google Gemini** - AI analysis engine
-- **Cloudinary** - Cloud file storage (optional)
-- **ReportLab** - PDF generation
-- **OpenPyXL** - Excel export
+- **Flask** - Core Web Framework
+- **SQLAlchemy** - Database ORM with Connection Pooling
+- **Google Gemini SDK** - Core AI analysis engine
+- **Cloudinary** - Persistent Cloud file storage
+- **PyPDF2 / Python-Docx** - High-performance document parsing
 
 ### Frontend
-- **Tailwind CSS** - Utility-first CSS framework
-- **Vanilla JavaScript** - Enhanced user interactions
-- **Chart.js** - Analytics visualizations
-- **Glass-morphism Design** - Modern UI aesthetics
+- **Tailwind CSS** - Utility-first styling with premium UI tokens
+- **Vanilla JavaScript** - Optimized, non-blocking asynchronous fetch requests
+- **Chart.js** - Interactive Analytics visualizations
 
 ### Database
 - **SQLite** - Default for local development
-- **PostgreSQL** - Production-ready with Neon DB support
-- **User Management** - Secure authentication
-- **Analysis History** - Track all analyses
-- **Skill Tracking** - Monitor progress
+- **PostgreSQL** - Production-ready deployment support (Neon DB)
 
-## 📊 API Endpoints
+---
 
-### Authentication
-- `POST /login` - User login
-- `POST /register` - User registration
-- `GET /logout` - User logout
+## ⚡ Performance Optimizations
 
-### Analysis
-- `POST /api/upload` - Upload resume files
-- `POST /api/analyze` - Analyze resume vs job description
-- `POST /api/enhance` - AI resume enhancement
-- `POST /api/cover-letter` - Generate cover letter
-- `POST /api/mock-interview` - Generate interview questions
+ResumeInsight is built for maximum speed and scale:
+- **Aggressive AI Caching**: Uses `lru_cache` and input hashing to instantly return results for repeated queries.
+- **Database Indexing**: Optimized foreign key lookups to transform O(N) queries into O(1).
+- **Asynchronous Processing**: Background thread pooling for slow network requests and complex PDF extractions.
+- **Frontend Optimization**: Script deferment and image lazy-loading to achieve near-perfect Lighthouse scores.
 
-### Reports & Analytics
-- `GET /api/analytics` - User analytics
-- `POST /api/generate-report` - Export reports
-- `GET /api/admin/analytics` - Admin analytics
-
-## 🔧 Configuration
-
-### Environment Variables
-```env
-# AI API
-GEMINI_API_KEY=your_gemini_api_key
-
-# Security
-SECRET_KEY=your_secret_key
-
-# Database (choose one)
-# PostgreSQL (production)
-DATABASE_URL=postgresql://user:pass@host/db?sslmode=require
-# SQLite (development - used if DATABASE_URL not set)
-# DATABASE_URL=
-
-# Upload limits
-MAX_CONTENT_LENGTH=52428800  # 50MB
-```
-
-### Customization
-- Modify `static/style.css` for UI customization
-- Update `templates/` for layout changes
-- Extend AI prompts in analysis functions
-- Add new languages in language selector
-
-## 🛡️ Security Features
-
-- **Input Validation** - Comprehensive input sanitization
-- **File Type Validation** - Secure file upload handling
-- **SQL Injection Protection** - SQLAlchemy ORM protection
-- **Authentication Required** - Secure API endpoints
-- **Error Handling** - Graceful error management
-
-## 🎨 UI/UX Features
-
-- **Responsive Design** - Works on all screen sizes
-- **Dark Theme** - Professional dark interface
-- **Smooth Animations** - Delightful micro-interactions
-- **Loading States** - Clear feedback during processing
-- **Notification System** - Real-time status updates
-- **Progress Indicators** - Visual feedback for long operations
-
-## 📈 Performance
-
-- **Optimized AI Calls** - Efficient prompt engineering
-- **Lazy Loading** - Fast initial page loads
-- **Caching Strategy** - Reduced redundant processing
-- **Error Recovery** - Robust error handling
-- **File Cleanup** - Automatic temporary file management
+---
 
 ## 🤝 Contributing
 
+Contributions are always welcome!
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
+---
+
 ## 📝 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
-
-- **Google ResumeInsight** - For powerful AI analysis capabilities
-- **Tailwind CSS** - For beautiful, responsive design
-- **Flask Community** - For excellent web framework
-- **Open Source Community** - For inspiration and tools
-
-## 🆘 Support
-
-- **Documentation**: Check the wiki for detailed guides
-- **Issues**: Report bugs on GitHub Issues
-- **Discussions**: Join GitHub Discussions for questions
-- **Email**: support@resumeinsight.com
-
-## 🔮 Roadmap
-
-- [ ] **Multi-language Resume Support** - Support for non-English resumes
-- [ ] **Industry-specific Analysis** - Tailored analysis for different industries
-- [ ] **Video Resume Analysis** - AI analysis of video resumes
-- [ ] **Skill Certification Integration** - Connect with certification platforms
-- [ ] **Team Collaboration** - Share analyses with teams
-- [ ] **Advanced Analytics** - More detailed insights and trends
-- [ ] **Mobile App** - Native mobile applications
-- [ ] **API for Developers** - Public API for integrations
-
 ---
 
 <div align="center">
-  <p><strong>Made with ❤️ by the ResumeInsight Team</strong></p>
+  <p><strong>Made with ❤️ by Ankit Raj</strong></p>
   <p>Transform your career with AI-powered insights</p>
 </div>
