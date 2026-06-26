@@ -201,10 +201,13 @@ def load_user(user_id):
 from routes.auth import auth_bp
 app.register_blueprint(auth_bp)
 
-# Auto-create DB tables (needed for Vercel cold starts)
+# Auto-create DB tables (needed for local dev or ephemeral SQLite)
 with app.app_context():
     try:
-        db.create_all()
+        # Avoid creating tables automatically on Vercel with Postgres to reduce cold start latency.
+        # Postgres tables should be persistent, so creating them on every import is unnecessary.
+        if app.config['SQLALCHEMY_DATABASE_URI'].startswith('sqlite'):
+            db.create_all()
     except Exception as e:
         print(f"DB init warning: {e}")
 
