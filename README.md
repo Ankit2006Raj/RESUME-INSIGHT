@@ -86,10 +86,6 @@
    SMTP_PASSWORD=your-gmail-app-password
    SMTP_FROM_EMAIL=your-email@gmail.com
    
-   # App Configuration
-   SECRET_KEY=your-secret-key-for-flask
-   APP_BASE_URL=http://127.0.0.1:5000
-   ```
    *Note: For Gmail, use an App Password, not your regular account password.*
 
 4. **Initialize database**
