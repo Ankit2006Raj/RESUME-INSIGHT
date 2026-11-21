@@ -84,7 +84,27 @@ if DATABASE_URL and DATABASE_URL.startswith('postgres'):
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Initialize extensions
+from urllib.parse import urlparse
+import socket
 from sqlalchemy import event
+
+def is_database_reachable(uri, timeout=1.5):
+    """Test if a database host is quickly reachable via TCP to prevent long hangs"""
+    try:
+        parsed = urlparse(uri)
+        if parsed.scheme.startswith('postgres'):
+            host = parsed.hostname
+            port = parsed.port or 5432
+            if not host:
+                return False
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(timeout)
+            sock.connect((host, port))
+            sock.close()
+            return True
+        return True
+    except Exception:
+        return False
 from sqlalchemy.engine import Engine
 
 # Enable WAL mode and cache optimizations for SQLite for maximum performance
