@@ -141,10 +141,12 @@ login_manager.login_message = 'Please log in to access this feature.'
 login_manager.login_message_category = 'info'
 
 # Initialize Gemini — graceful: warns instead of crashing if key missing
+DEFAULT_GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-1.5-flash')
+
 def init_gemini():
     api_key = os.getenv('GEMINI_API_KEY')
     if not api_key:
-        print("WARNING: GEMINI_API_KEY not set. AI features will be unavailable.")
+        print("WARNING: GEMINI_API_KEY not set. AI features will use high-speed fallback mode.")
         return
     genai.configure(api_key=api_key)
 
