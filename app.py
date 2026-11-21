@@ -2126,7 +2126,7 @@ def linkedin_analyzer():
         
         # Save LinkedIn profile
         linkedin_profile = LinkedInProfile(
-            current_user.id,
+            user_id=current_user.id,
             profile_data=linkedin_data,
             headline=linkedin_data.get('headline', ''),
             summary=linkedin_data.get('summary', '')
@@ -2260,7 +2260,7 @@ def create_application():
         data = request.json
         
         application = JobApplication(
-            current_user.id,
+            user_id=current_user.id,
             company=data.get('company', ''),
             job_title=data.get('job_title', ''),
             job_url=data.get('job_url', ''),
