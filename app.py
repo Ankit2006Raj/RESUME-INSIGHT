@@ -53,22 +53,27 @@ IS_VERCEL = os.environ.get('VERCEL') == '1'
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_DIR = '/tmp/resume_uploads' if IS_VERCEL else os.path.join(BASE_DIR, 'temp_uploads')
 
-# Database configuration with PostgreSQL support
+# Database configuration with PostgreSQL support & automatic fast SQLite fallback
 DATABASE_URL = os.environ.get('DATABASE_URL')
+DB_PATH = '/tmp/resume_analyzer.db' if IS_VERCEL else os.path.join(BASE_DIR, 'instance', 'resume_analyzer.db')
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
-if DATABASE_URL:
-    # Use PostgreSQL (Neon DB or other PostgreSQL instance)
-    # Handle both postgres:// and postgresql:// schemes
+using_postgres = False
+if DATABASE_URL and DATABASE_URL.strip():
     if DATABASE_URL.startswith('postgres://'):
         DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
-    app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
-    print("✓ Using PostgreSQL database")
+    
+    if is_database_reachable(DATABASE_URL, timeout=1.5):
+        app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
+        using_postgres = True
+        print("✓ Connected to PostgreSQL database")
+    else:
+        print("⚠ Remote PostgreSQL database is unreachable or timed out.")
+        print(f"✓ Falling back to high-speed local SQLite database: {DB_PATH}")
+        app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
 else:
-    # Fallback to SQLite for local development
-    DB_PATH = '/tmp/resume_analyzer.db' if IS_VERCEL else os.path.join(BASE_DIR, 'instance', 'resume_analyzer.db')
     app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    print("✓ Using SQLite database (local development)")
+    print(f"✓ Using SQLite database (local development): {DB_PATH}")
 
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-me-in-production-please')
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
