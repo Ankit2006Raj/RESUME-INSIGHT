@@ -143,7 +143,18 @@ login_manager.login_message_category = 'info'
 # Initialize Gemini — graceful: warns instead of crashing if key missing
 DEFAULT_GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-1.5-flash')
 
-def init_gemini():
+def init_gemini()
+
+def get_gemini_model(model_name=None):
+    """Safely get a Gemini GenerativeModel instance with fallback handling"""
+    name = model_name or os.environ.get('GEMINI_MODEL', 'gemini-1.5-flash')
+    if '2.5' in name:
+        name = 'gemini-1.5-flash'
+    try:
+        return genai.GenerativeModel(name)
+    except Exception as e:
+        print(f"Warning: Failed to load {name}, falling back to gemini-1.5-flash: {e}")
+        return genai.GenerativeModel('gemini-1.5-flash'):
     api_key = os.getenv('GEMINI_API_KEY')
     if not api_key:
         print("WARNING: GEMINI_API_KEY not set. AI features will use high-speed fallback mode.")
