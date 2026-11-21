@@ -54,6 +54,29 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_DIR = '/tmp/resume_uploads' if IS_VERCEL else os.path.join(BASE_DIR, 'temp_uploads')
 
 # Database configuration with PostgreSQL support & automatic fast SQLite fallback
+from urllib.parse import urlparse
+import socket
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+
+def is_database_reachable(uri, timeout=1.5):
+    """Test if a database host is quickly reachable via TCP to prevent long hangs"""
+    try:
+        parsed = urlparse(uri)
+        if parsed.scheme.startswith('postgres'):
+            host = parsed.hostname
+            port = parsed.port or 5432
+            if not host:
+                return False
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(timeout)
+            sock.connect((host, port))
+            sock.close()
+            return True
+        return True
+    except Exception:
+        return False
+
 DATABASE_URL = os.environ.get('DATABASE_URL')
 DB_PATH = '/tmp/resume_analyzer.db' if IS_VERCEL else os.path.join(BASE_DIR, 'instance', 'resume_analyzer.db')
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
@@ -79,6 +102,7 @@ app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-me-in-production
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 app.config['UPLOAD_FOLDER'] = UPLOAD_DIR
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
 if using_postgres:
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
         'pool_pre_ping': True,
@@ -93,31 +117,6 @@ else:
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
         'pool_pre_ping': True
     }
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-
-# Initialize extensions
-from urllib.parse import urlparse
-import socket
-from sqlalchemy import event
-
-def is_database_reachable(uri, timeout=1.5):
-    """Test if a database host is quickly reachable via TCP to prevent long hangs"""
-    try:
-        parsed = urlparse(uri)
-        if parsed.scheme.startswith('postgres'):
-            host = parsed.hostname
-            port = parsed.port or 5432
-            if not host:
-                return False
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(timeout)
-            sock.connect((host, port))
-            sock.close()
-            return True
-        return True
-    except Exception:
-        return False
-from sqlalchemy.engine import Engine
 
 # Enable WAL mode and cache optimizations for SQLite for maximum performance
 @event.listens_for(Engine, "connect")
@@ -129,6 +128,9 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
         cursor.execute("PRAGMA cache_size=-64000")
         cursor.close()
 
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+# Initialize extensions
 from database import db
 db.init_app(app)
 
@@ -143,7 +145,14 @@ login_manager.login_message_category = 'info'
 # Initialize Gemini — graceful: warns instead of crashing if key missing
 DEFAULT_GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-1.5-flash')
 
-def init_gemini()
+def init_gemini():
+    api_key = os.getenv('GEMINI_API_KEY')
+    if not api_key:
+        print("WARNING: GEMINI_API_KEY not set. AI features will use high-speed fallback mode.")
+        return
+    genai.configure(api_key=api_key)
+
+init_gemini()
 
 def get_gemini_model(model_name=None):
     """Safely get a Gemini GenerativeModel instance with fallback handling"""
@@ -164,14 +173,7 @@ def safe_generate_content(model, prompt, timeout=6.0):
     try:
         return future.result(timeout=timeout)
     except Exception as e:
-        raise TimeoutError(f"AI call timed out or failed: {e}"):
-    api_key = os.getenv('GEMINI_API_KEY')
-    if not api_key:
-        print("WARNING: GEMINI_API_KEY not set. AI features will use high-speed fallback mode.")
-        return
-    genai.configure(api_key=api_key)
-
-init_gemini()
+        raise TimeoutError(f"AI call timed out or failed: {e}")
 
 # Initialize Cloudinary
 if is_cloudinary_configured():
@@ -1232,30 +1234,30 @@ def contact_api():
         if not re.match(email_regex, email):
             return jsonify({'success': False, 'error': 'Invalid email address'}), 400
         
-        # Import email functions
+        # Store in database
+        try:
+            contact_msg = ContactMessage(
+                name=full_name,
+                email=email,
+                subject=subject,
+                category=category,
+                message=message,
+                ip_address=request.remote_addr
+            )
+            db.session.add(contact_msg)
+            db.session.commit()
+        except Exception as db_err:
+            print(f"Warning: Failed to save contact message to database: {db_err}")
+        
+        # Import email functions and dispatch asynchronously in background
         from utils.email import send_contact_form_email, send_contact_confirmation_email
+        send_contact_form_email(full_name, email, subject, category, message)
+        send_contact_confirmation_email(email, full_name, subject)
         
-        # Send email to owner
-        owner_email_sent = send_contact_form_email(full_name, email, subject, category, message)
-        
-        # Send confirmation email to user
-        user_email_sent = send_contact_confirmation_email(email, full_name, subject)
-        
-        if owner_email_sent and user_email_sent:
-            return jsonify({
-                'success': True,
-                'message': 'Your message has been sent successfully!'
-            }), 200
-        elif owner_email_sent:
-            return jsonify({
-                'success': True,
-                'message': 'Your message has been sent successfully!'
-            }), 200
-        else:
-            return jsonify({
-                'success': False,
-                'error': 'Failed to send email. Please try again later.'
-            }), 500
+        return jsonify({
+            'success': True,
+            'message': 'Your message has been sent successfully! We will get back to you soon.'
+        }), 200
             
     except Exception as e:
         print(f"Contact form error: {str(e)}")
@@ -1469,8 +1471,11 @@ def upload_file():
             db.session.add(resume)
             db.session.commit()
             
-            # Clean up old Cloudinary files (keep only last 10)
-            cleanup_old_cloudinary_resumes(current_user.id, keep_count=10)
+            # Clean up old Cloudinary files asynchronously in background
+            try:
+                threading.Thread(target=cleanup_old_cloudinary_resumes, args=(current_user.id, 10), daemon=True).start()
+            except Exception:
+                pass
             
             return jsonify({
                 'success': True,
@@ -1516,8 +1521,11 @@ def upload_file():
             db.session.add(resume)
             db.session.commit()
 
-            # Clean up old local files (keep only last 10 files per user)
-            cleanup_old_files(current_user.id)
+            # Clean up old local files asynchronously in background
+            try:
+                threading.Thread(target=cleanup_old_files, args=(current_user.id,), daemon=True).start()
+            except Exception:
+                pass
 
             return jsonify({
                 'success': True,
@@ -2325,121 +2333,6 @@ def delete_application(app_id):
         return jsonify({'success': True})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
-
-# Contact Form API
-@app.route('/api/contact', methods=['POST'])
-def contact_form():
-    """Handle contact form submissions and send email notification"""
-    try:
-        data = request.json
-        
-        # Validation
-        required_fields = ['fullName', 'email', 'subject', 'category', 'message']
-        for field in required_fields:
-            if not data.get(field):
-                return jsonify({'error': f'Missing required field: {field}'}), 400
-        
-        # Email validation (basic)
-        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-        if not re.match(email_pattern, data['email']):
-            return jsonify({'error': 'Invalid email address'}), 400
-        
-        # Store in database
-        contact_message = ContactMessage(
-            name=data['fullName'],
-            email=data['email'],
-            subject=data['subject'],
-            category=data['category'],
-            message=data['message'],
-            ip_address=request.remote_addr
-        )
-        
-        db.session.add(contact_message)
-        db.session.commit()
-        
-        # Prepare data for email
-        contact_data = {
-            'name': data['fullName'],
-            'email': data['email'],
-            'subject': data['subject'],
-            'category': data['category'],
-            'message': data['message'],
-            'timestamp': contact_message.created_at,
-            'ip_address': request.remote_addr
-        }
-        
-        # Send email notification
-        try:
-            send_contact_email(contact_data)
-        except Exception as email_error:
-            print(f"Email sending failed: {email_error}")
-            # Continue even if email fails - we still want to store the message
-        
-        return jsonify({
-            'success': True,
-            'message': 'Your message has been sent successfully! We will get back to you soon.'
-        })
-        
-    except Exception as e:
-        print(f"Contact form error: {e}")
-        return jsonify({'error': 'An error occurred while processing your message'}), 500
-
-def send_contact_email(contact_data):
-    """Send email notification for contact form submissions"""
-    import smtplib
-    from email.mime.text import MIMEText
-    from email.mime.multipart import MIMEMultipart
-    
-    try:
-        # Email configuration (you'll need to set these up)
-        smtp_server = "smtp.gmail.com"
-        smtp_port = 587
-        sender_email = "ankit9905163014@gmail.com"  # Your email
-        sender_password = os.getenv('EMAIL_PASSWORD', '')  # Set this in your environment
-        
-        if not sender_password:
-            print("Email password not configured")
-            return
-        
-        # Create message
-        msg = MIMEMultipart()
-        msg['From'] = sender_email
-        msg['To'] = sender_email  # Send to yourself
-        msg['Subject'] = f"New Contact Form: {contact_data['subject']}"
-        
-        # Email body
-        body = f"""
-        New contact form submission from ResumeInsight:
-        
-        Name: {contact_data['name']}
-        Email: {contact_data['email']}
-        Category: {contact_data['category']}
-        Subject: {contact_data['subject']}
-        
-        Message:
-        {contact_data['message']}
-        
-        Submitted at: {contact_data['timestamp']}
-        IP Address: {contact_data['ip_address']}
-        
-        ---
-        ResumeInsight Contact Form
-        """
-        
-        msg.attach(MIMEText(body, 'plain'))
-        
-        # Send email
-        server = smtplib.SMTP(smtp_server, smtp_port)
-        server.starttls()
-        server.login(sender_email, sender_password)
-        server.send_message(msg)
-        server.quit()
-        
-        print("Contact email sent successfully")
-        
-    except Exception as e:
-        print(f"Failed to send contact email: {e}")
-        raise
 
 # Admin Contact Messages API
 @app.route('/api/admin/contact-messages', methods=['GET'])
