@@ -1977,7 +1977,7 @@ def update_skill_tracker():
         score = data.get('score', 0)
 
         skill = SkillTracker(
-            current_user.id,
+            user_id=current_user.id,
             skill_name=skill_name,
             proficiency_level=proficiency,
             score=score
@@ -2071,7 +2071,7 @@ def create_resume_version():
         ).scalar() or parent.version
         
         new_resume = Resume(
-            current_user.id,
+            user_id=current_user.id,
             filename=f"{parent.filename.rsplit('.', 1)[0]}_v{max_version + 1}.txt",
             text_content=text_content,
             version=max_version + 1,
