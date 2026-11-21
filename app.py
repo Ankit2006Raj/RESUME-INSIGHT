@@ -84,6 +84,19 @@ if DATABASE_URL and DATABASE_URL.startswith('postgres'):
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # Initialize extensions
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+
+# Enable WAL mode and cache optimizations for SQLite for maximum performance
+@event.listens_for(Engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
+        cursor.execute("PRAGMA cache_size=-64000")
+        cursor.close()
+
 from database import db
 db.init_app(app)
 
