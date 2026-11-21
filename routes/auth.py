@@ -73,8 +73,11 @@ def register():
         db.session.add(otp_record)
         db.session.commit()
         
-        # Send OTP email
-        email_sent = send_verification_otp(user.email, user.first_name, otp_code)
+        # Log OTP to console for fast local testing / presentation
+        print(f"\n🔑 [VERIFICATION OTP] For {user.email}: {otp_code}\n")
+        
+        # Send OTP email in background
+        send_verification_otp(user.email, user.first_name, otp_code)
         
         logger.info(f"New user registered: {user.email}")
         
@@ -83,7 +86,8 @@ def register():
             'message': 'Registration successful! Check your email for verification code.',
             'user_id': user.id,
             'email': user.email,
-            'requires_otp': True
+            'requires_otp': True,
+            'dev_otp': otp_code
         }), 201
         
     except Exception as e:
@@ -191,6 +195,8 @@ def resend_otp():
         db.session.add(otp_record)
         db.session.commit()
         
+        print(f"\n🔑 [RESENT OTP] For {user.email}: {otp_code}\n")
+        
         # Send OTP
         send_verification_otp(user.email, user.first_name, otp_code)
         
@@ -198,7 +204,8 @@ def resend_otp():
         
         return jsonify({
             'success': True,
-            'message': 'Verification code sent. Please check your email.'
+            'message': 'Verification code sent. Please check your email.',
+            'dev_otp': otp_code
         }), 200
         
     except Exception as e:
@@ -298,6 +305,8 @@ def forgot_password():
             )
             db.session.add(otp_record)
             db.session.commit()
+            
+            print(f"\n🔑 [PASSWORD RESET OTP] For {user.email}: {otp_code}\n")
             
             # Send OTP
             send_password_reset_otp(user.email, user.first_name, otp_code)

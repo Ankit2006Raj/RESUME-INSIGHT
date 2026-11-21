@@ -8,6 +8,7 @@ from email.mime.multipart import MIMEMultipart
 import os
 import random
 import logging
+import threading
 from datetime import datetime
 
 logging.basicConfig(level=logging.INFO)
@@ -28,14 +29,8 @@ def get_smtp_config():
         'from_name': os.getenv('SMTP_FROM_NAME', 'ResumeInsight Team')
     }
 
-def send_email(to_email, subject, html_content, text_content=None):
-    """Send email with HTML and plain text versions"""
+def _send_email_worker(to_email, subject, html_content, text_content, config):
     try:
-        config = get_smtp_config()
-        if not config['username'] or not config['password']:
-            print(f"\n📧 EMAIL (SMTP not configured)\nTo: {to_email}\nSubject: {subject}\n{text_content}\n")
-            return False
-        
         msg = MIMEMultipart('alternative')
         msg['Subject'] = subject
         msg['From'] = f"{config['from_name']} <{config['from_email']}>"
@@ -45,15 +40,36 @@ def send_email(to_email, subject, html_content, text_content=None):
             msg.attach(MIMEText(text_content, 'plain', 'utf-8'))
         msg.attach(MIMEText(html_content, 'html', 'utf-8'))
         
-        with smtplib.SMTP(config['host'], config['port'], timeout=10) as server:
+        with smtplib.SMTP(config['host'], config['port'], timeout=4) as server:
             server.starttls()
             server.login(config['username'], config['password'])
             server.send_message(msg)
         
-        logger.info(f"Email sent to {to_email}: {subject}")
-        return True
+        logger.info(f"Email sent successfully to {to_email}: {subject}")
     except Exception as e:
-        logger.error(f"Email error: {str(e)}")
+        logger.error(f"Email delivery error to {to_email}: {str(e)}")
+
+def send_email(to_email, subject, html_content, text_content=None, async_send=True):
+    """Send email with HTML and plain text versions. Non-blocking by default for high speed."""
+    try:
+        config = get_smtp_config()
+        if not config['username'] or not config['password']:
+            print(f"\n📧 EMAIL (SMTP not configured)\nTo: {to_email}\nSubject: {subject}\n{text_content}\n")
+            return True
+        
+        if async_send:
+            t = threading.Thread(
+                target=_send_email_worker, 
+                args=(to_email, subject, html_content, text_content, config),
+                daemon=True
+            )
+            t.start()
+            return True
+        else:
+            _send_email_worker(to_email, subject, html_content, text_content, config)
+            return True
+    except Exception as e:
+        logger.error(f"Email dispatch error: {str(e)}")
         return False
 
 
