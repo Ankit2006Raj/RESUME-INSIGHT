@@ -714,15 +714,26 @@ Respond ONLY with a valid, parseable JSON object matching exactly this structure
 
 def parse_json_response(text, fallback=None):
     """Parse JSON from Gemini API response, stripping markdown code fences if present."""
+    if not text:
+        return fallback if fallback is not None else {}
     text = text.strip()
-    if text.startswith('```'):
-        json_match = re.search(r'\{.*\}', text, re.DOTALL)
-        if json_match:
-            return json.loads(json_match.group())
-        # strip the ```json / ``` fences
-        text = re.sub(r'^```[a-z]*\n?', '', text)
-        text = re.sub(r'```$', '', text).strip()
-    return json.loads(text)
+    try:
+        if '```' in text:
+            match = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', text)
+            if match:
+                return json.loads(match.group(1))
+            json_match = re.search(r'(\{[\s\S]*\}|\[[\s\S]*\])', text)
+            if json_match:
+                return json.loads(json_match.group(1))
+        return json.loads(text)
+    except Exception:
+        try:
+            json_match = re.search(r'(\{[\s\S]*\}|\[[\s\S]*\])', text)
+            if json_match:
+                return json.loads(json_match.group(1))
+        except Exception:
+            pass
+        return fallback if fallback is not None else {}
 
 def generate_mock_interview_questions(resume_text, job_description, count=5):
     try:
