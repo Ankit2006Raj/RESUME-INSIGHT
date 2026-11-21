@@ -1847,7 +1847,7 @@ def analyze():
         })
         
     except Exception as e:
-        app.logger.error(f"Analysis error for user {1}: {str(e)}")
+        app.logger.error(f"Analysis error for user {getattr(current_user, 'id', 'anonymous')}: {str(e)}")
         return jsonify({
             'error': 'Internal server error during analysis',
             'code': 'INTERNAL_ERROR'
@@ -2002,7 +2002,7 @@ def get_skill_tracker():
 @app.route('/api/analytics', methods=['GET'])
 @login_required
 def get_analytics():
-    analyses = Analysis.query.all()
+    analyses = Analysis.query.filter_by(user_id=current_user.id).all()
     total = len(analyses)
     avg_score = sum(a.overall_score for a in analyses) / total if total > 0 else 0
     
@@ -2032,7 +2032,7 @@ def admin_analytics():
 def get_resume_versions(resume_id):
     try:
         resume = Resume.query.get_or_404(resume_id)
-        if resume.user_id != 1:
+        if resume.user_id != current_user.id:
             return jsonify({'error': 'Unauthorized'}), 403
         
         # Get all versions
@@ -2062,7 +2062,7 @@ def create_resume_version():
         text_content = data.get('text_content', '')
         
         parent = Resume.query.get(parent_id)
-        if not parent or parent.user_id != 1:
+        if not parent or parent.user_id != current_user.id:
             return jsonify({'error': 'Invalid parent resume'}), 400
         
         # Get next version number
@@ -2288,7 +2288,7 @@ def update_application(app_id):
     try:
         application = JobApplication.query.get_or_404(app_id)
         
-        if application.user_id != 1:
+        if application.user_id != current_user.id:
             return jsonify({'error': 'Unauthorized'}), 403
         
         data = request.json
@@ -2316,7 +2316,7 @@ def delete_application(app_id):
     try:
         application = JobApplication.query.get_or_404(app_id)
         
-        if application.user_id != 1:
+        if application.user_id != current_user.id:
             return jsonify({'error': 'Unauthorized'}), 403
         
         db.session.delete(application)
