@@ -1993,7 +1993,7 @@ def update_skill_tracker():
 @login_required
 def get_skill_tracker():
     try:
-        skills = SkillTracker.query.filter_by(current_user.id).all()
+        skills = SkillTracker.query.filter_by(user_id=current_user.id).all()
         return jsonify({'skills': [{'skill': s.skill_name, 'level': s.proficiency_level, 'score': s.score, 'date': s.tracked_date.isoformat()} for s in skills]})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -2236,7 +2236,7 @@ def interview_prep():
 @login_required
 def get_applications():
     try:
-        applications = JobApplication.query.filter_by(current_user.id).order_by(JobApplication.applied_date.desc()).all()
+        applications = JobApplication.query.filter_by(user_id=current_user.id).order_by(JobApplication.applied_date.desc()).all()
         
         return jsonify({
             'applications': [{
