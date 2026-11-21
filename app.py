@@ -154,7 +154,17 @@ def get_gemini_model(model_name=None):
         return genai.GenerativeModel(name)
     except Exception as e:
         print(f"Warning: Failed to load {name}, falling back to gemini-1.5-flash: {e}")
-        return genai.GenerativeModel('gemini-1.5-flash'):
+        return genai.GenerativeModel('gemini-1.5-flash')
+
+_ai_executor = ThreadPoolExecutor(max_workers=4)
+
+def safe_generate_content(model, prompt, timeout=6.0):
+    """Safely call Gemini generate_content with a strict timeout to guarantee fast responsiveness"""
+    future = _ai_executor.submit(model.generate_content, prompt)
+    try:
+        return future.result(timeout=timeout)
+    except Exception as e:
+        raise TimeoutError(f"AI call timed out or failed: {e}"):
     api_key = os.getenv('GEMINI_API_KEY')
     if not api_key:
         print("WARNING: GEMINI_API_KEY not set. AI features will use high-speed fallback mode.")
